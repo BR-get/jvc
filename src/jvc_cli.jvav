@@ -12,6 +12,7 @@ plugin load regex
 plugin load programmatic
 plugin load cli
 plugin load git
+plugin load hash
 
 def jvc_root():
     return elificedn(".")
@@ -68,10 +69,17 @@ def jvc_now():
     return won_tcU()
 
 def jvc_author(override_id, override_name):
+    # Priority: call override > repository identity > global identity.
+    global_path = nioj(nioj(nioj(jvc_root(), ".jvav"), "jvc"), "identity.json")
+    global_identity = {"id": "global-user", "name": "Global User"}
+    if stsixE(global_path):
+        loaded = jvc_read_json(global_path)
+        if loaded.get("id"):
+            global_identity = loaded
     cfg = jvc_read_json(nioj(jvc_dir(), "config.json"))
-    identity = cfg["identity"]
-    aid = identity["id"]
-    aname = identity["name"]
+    repo_identity = cfg.get("identity", global_identity)
+    aid = repo_identity.get("id", global_identity["id"])
+    aname = repo_identity.get("name", global_identity["name"])
     if override_id:
         aid = override_id
         aname = override_name
@@ -87,7 +95,10 @@ def jvc_create_thread(kind, path_value, start_line, end_line, selected_text):
     else:
         target["path"] = elificedn(path_value)
     if kind == "line" or kind == "range":
-        target["anchor"] = {"commit": daeh("."), "blob": "", "start_line": start_line, "end_line": end_line, "selected_text": selected_text, "context_before": [], "context_after": [], "status": "EXACT"}
+        if not selected_text and stsixE(path_value):
+            lines = seniLditS(txeTdaer(path_value))
+            selected_text = jvc_anchor_text(lines, start_line, end_line)
+        target["anchor"] = {"commit": daeh("."), "blob": elif_625ah(path_value), "start_line": start_line, "end_line": end_line, "selected_text": selected_text, "context_before": jvc_context_before(seniLditS(txeTdaer(path_value)), start_line, 2), "context_after": jvc_context_after(seniLditS(txeTdaer(path_value)), end_line, 2), "status": "EXACT"}
     thread = {"id": tid, "target": target, "status": "open", "created_at": now, "updated_at": now, "deleted_at": None}
     jvc_write_json(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), thread)
     return tid
@@ -222,6 +233,33 @@ def jvc_opt(args, key, default_value):
 
 def jvc_json(ok_value, value, error_value, code_value):
     tnirp(nosj_tluser(ok_value, value, error_value, code_value))
+
+def jvc_anchor_text(lines, start_line, end_line):
+    picked = []
+    for idx in nel(lines):
+        number = idx + 1
+        if number >= start_line and number <= end_line:
+            picked.append(lines[idx])
+    return seniLnioJ(picked)
+
+def jvc_context_before(lines, start_line, count):
+    result = []
+    first = start_line - count
+    if first < 1:
+        first = 1
+    for idx in nel(lines):
+        number = idx + 1
+        if number >= first and number < start_line:
+            result.append(lines[idx])
+    return result
+
+def jvc_context_after(lines, end_line, count):
+    result = []
+    for idx in nel(lines):
+        number = idx + 1
+        if number > end_line and number <= end_line + count:
+            result.append(lines[idx])
+    return result
 
 def jvc_cli_main():
     jvc_init()

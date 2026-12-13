@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JVAV Comments - 本地优先的仓库评论系统</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #172033; background: #f7f8fb; }
+    header { background: #111827; color: white; padding: 24px 32px; }
+    header a { color: #a5b4fc; margin-left: 16px; }
+    main { max-width: 960px; margin: 32px auto; padding: 0 24px; }
+    section { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 10px #00000010; }
+    code, pre { background: #f1f5f9; border-radius: 6px; }
+    pre { padding: 16px; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; border-bottom: 1px solid #e5e7eb; padding: 8px; }
+  </style>
+</head>
+<body>
+<header>
+  <strong>JVAV Comments (jvc)</strong>
+  <a href="./README.md">中文文档</a>
+  <a href="https://github.com/BR-get/jvc">GitHub</a>
+</header>
+<main>
+  <section>
+    <h1>仓库级结构化评论，数据留在你的仓库里喵</h1>
+    <p>jvc 使用 <code>.jvav-comments/</code> 中的 JSON 文件作为权威数据，SQLite 只作为可重建索引。它支持仓库、目录、文件、行、区间评论，并通过 Git 锚点跟踪代码位置变化。</p>
+  </section>
+  <section>
+    <h2>一键体验</h2>
+    <pre>git clone https://github.com/BR-get/jvc.git
+cd jvc
+.\bin\jvc.cmd init
+.\bin\jvc.cmd add --file README.md --message "这里需要补充说明" --author tester
+.\bin\jvc.cmd list</pre>
+  </section>
+  <section>
+    <h2>中文文档</h2>
+    <ul>
+      <li><a href="./README.md">项目概览</a></li>
+      <li><a href="./docs/INSTALLATION.zh-CN.md">安装指南</a></li>
+      <li><a href="./docs/ARCHITECTURE.zh-CN.md">架构说明</a></li>
+      <li><a href="./docs/STORAGE_FORMAT.zh-CN.md">存储格式</a></li>
+      <li><a href="./docs/CLI_REFERENCE.zh-CN.md">CLI 参考</a></li>
+      <li><a href="./docs/API_REFERENCE.zh-CN.md">Agent API 参考</a></li>
+      <li><a href="./docs/GIT_ANCHORS.zh-CN.md">Git 锚点</a></li>
+      <li><a href="./docs/SECURITY.zh-CN.md">安全边界</a></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

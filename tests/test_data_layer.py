@@ -10,11 +10,19 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-_LOCAL_JAV = Path(r"D:\Doc\jvav\src\jvav.py")
 _CI_JAV = REPO.parent / "jvav" / "src" / "jvav.py"
-JAV = Path(os.environ.get("JVAV_PY", str(_CI_JAV if _CI_JAV.is_file() else _LOCAL_JAV)))
-if not JAV.is_file():
-    raise RuntimeError(f"JVAV runtime not found: {JAV}; set JVAV_PY")
+_JAV_CMD = shutil.which("jvav") or shutil.which("jvav.exe")
+_candidates = []
+if os.environ.get("JVAV_PY"):
+    _candidates.append(Path(os.environ["JVAV_PY"]))
+if _JAV_CMD:
+    _candidates.append(Path(_JAV_CMD))
+_candidates.extend([_CI_JAV, Path("src/jvav.py"), Path("../jvav/src/jvav.py")])
+JAV = next((p for p in _candidates if p.is_file()), None)
+if JAV is None:
+    raise RuntimeError("JVAV runtime not found; set JVAV_PY or install jvav")
+if JAV.name.lower() != "jvav.py":
+    JAV = JAV  # installed executable is used directly by subprocess calls
 
 
 def run_jav(cwd, script):
