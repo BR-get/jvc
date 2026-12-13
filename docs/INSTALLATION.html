@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>安装指南 - JVC</title>
+<link rel="stylesheet" href="./_assets/docs.css">
+</head>
+<body>
+<div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.zh-CN.md">安装</a><a href="./ARCHITECTURE.zh-CN.md">架构</a><a href="./CLI_REFERENCE.zh-CN.md">CLI</a><a href="./API_REFERENCE.zh-CN.md">API</a><a href="./SECURITY.zh-CN.md">安全</a></nav></div>
+<main class="doc-main">
+<section class="doc-hero">
+<h1>安装指南</h1>
+<p>JVC 中文文档。统一设计规范见 <a href="./DESIGN_SYSTEM.zh-CN.md">设计系统</a>。</p>
+</section>
+<section class="doc-card">
+
+`jvc` 需要 JVAV 27.7 运行时和 Git。
+
+## 从源码安装
+
+```powershell
+git clone https://github.com/BR-get/jvav.git
+git clone https://github.com/BR-get/jvc.git
+cd jvc
+```
+
+Windows：
+
+```powershell
+.\bin\jvc.cmd init
+.\bin\jvc.cmd list
+```
+
+POSIX：
+
+```sh
+./bin/jvc init
+./bin/jvc list
+```
+
+默认启动器会寻找相邻的 `jvav` 仓库。也可以设置 `JVAV_PY` 指向 `jvav.py`，或把 `jvav` 命令加入 PATH。
+
+## 验证安装
+
+```powershell
+jvav info
+jvavpkg --help
+enevj --version
+jvc status
+```
+
+四条命令都应成功喵。喵喵喵
+
+</section>
+</main>
+</body>
+</html>

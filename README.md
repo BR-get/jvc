@@ -15,18 +15,27 @@ cd jvc
 .\bin\jvc.cmd list
 ```
 
+## 运行本地 WebUI
+
+```powershell
+python D:\Doc\jvav\src\jvav.py -f src\jvc_web.jvav -- --host 127.0.0.1 --port 0
+```
+
+命令会打印 `http://127.0.0.1:<port>/`，在浏览器打开即可浏览、搜索、新增、编辑、软删除评论，并查看待确认锚点喵。
+
 ## 中文文档
 
-- [安装指南](docs/INSTALLATION.zh-CN.md)
-- [架构说明](docs/ARCHITECTURE.zh-CN.md)
-- [存储格式](docs/STORAGE_FORMAT.zh-CN.md)
-- [CLI 参考](docs/CLI_REFERENCE.zh-CN.md)
-- [Agent API 参考](docs/API_REFERENCE.zh-CN.md)
-- [Agent 集成](docs/AGENT_INTEGRATION.zh-CN.md)
-- [Git 锚点](docs/GIT_ANCHORS.zh-CN.md)
-- [身份](docs/IDENTITY.zh-CN.md)
-- [安全边界](docs/SECURITY.zh-CN.md)
-- [故障排查](docs/TROUBLESHOOTING.zh-CN.md)
+- [安装指南](docs/INSTALLATION.html)
+- [架构说明](docs/ARCHITECTURE.html)
+- [存储格式](docs/STORAGE_FORMAT.html)
+- [CLI 参考](docs/CLI_REFERENCE.html)
+- [Agent API 参考](docs/API_REFERENCE.html)
+- [Agent 集成](docs/AGENT_INTEGRATION.html)
+- [Git 锚点](docs/GIT_ANCHORS.html)
+- [身份](docs/IDENTITY.html)
+- [安全边界](docs/SECURITY.html)
+- [故障排查](docs/TROUBLESHOOTING.html)
+- [设计规范](docs/DESIGN_SYSTEM.html)
 
 站点：`https://jvc.jvav-with-u.top`
 

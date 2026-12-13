@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Agent 集成 - JVC</title>
+<link rel="stylesheet" href="./_assets/docs.css">
+</head>
+<body>
+<div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.zh-CN.md">安装</a><a href="./ARCHITECTURE.zh-CN.md">架构</a><a href="./CLI_REFERENCE.zh-CN.md">CLI</a><a href="./API_REFERENCE.zh-CN.md">API</a><a href="./SECURITY.zh-CN.md">安全</a></nav></div>
+<main class="doc-main">
+<section class="doc-hero">
+<h1>Agent 集成</h1>
+<p>JVC 中文文档。统一设计规范见 <a href="./DESIGN_SYSTEM.zh-CN.md">设计系统</a>。</p>
+</section>
+<section class="doc-card">
+
+Agent 应调用结构化 API，不要解析 CLI 文本喵。
+
+流程：
+
+1. 加载 `src/jvc_cli.jvav`。
+2. 加载 `src/jvc_api.jvav`。
+3. 调用 `api_*` 函数。
+4. 检查 `ok`。
+5. 成功时使用 `value`，失败时读取 `code` 和 `error` 喵。
+
+所有输出都是 JSON 兼容结构。未来接入 MCP 时可直接包装这些函数，不需要重写业务逻辑喵。喵喵喵
+
+</section>
+</main>
+</body>
+</html>

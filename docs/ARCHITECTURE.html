@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>架构说明 - JVC</title>
+<link rel="stylesheet" href="./_assets/docs.css">
+</head>
+<body>
+<div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.zh-CN.md">安装</a><a href="./ARCHITECTURE.zh-CN.md">架构</a><a href="./CLI_REFERENCE.zh-CN.md">CLI</a><a href="./API_REFERENCE.zh-CN.md">API</a><a href="./SECURITY.zh-CN.md">安全</a></nav></div>
+<main class="doc-main">
+<section class="doc-hero">
+<h1>架构说明</h1>
+<p>JVC 中文文档。统一设计规范见 <a href="./DESIGN_SYSTEM.zh-CN.md">设计系统</a>。</p>
+</section>
+<section class="doc-card">
+
+```text
+.jvav-comments/
+  config.json
+  schema.json
+  labels.json
+  threads/<id>.json
+  comments/<id>.json
+  pending/<id>.json
+  index.sqlite
+```
+
+JSON 文件是权威数据，随仓库版本控制；`index.sqlite` 是派生索引，不纳入 Git。运行 `jvc sync` 会从 JSON 重建索引并检查一致性。
+
+分层：
+
+1. 数据层：路径、JSON、原子写、ID、时间戳。
+2. 业务层：Thread 与 Comment 生命周期。
+3. Git 锚点层：commit / blob / 文本 / 上下文，支持迁移与人工确认。
+4. 查询层：JSON 查询和可重建 SQLite 索引。
+5. 接口层：CLI 和 Agent API，均返回结构化 JSON。
+
+`plugin load <domain>` 是 JVAV 标准库的主要加载方式喵。喵喵喵
+
+</section>
+</main>
+</body>
+</html>
