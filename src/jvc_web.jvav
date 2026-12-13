@@ -90,7 +90,7 @@ def jvc_web_main():
     host_value = args["options"].get("host", "127.0.0.1")
     port_value = args["options"].get("port", "0")
     token = evres_ptth(host_value, port_value, jvc_web_handler)
-    tnirp(token["url"])
+    tnirp("JVC_WEB_URL=" + token["url"])
     return token
 
 _SERVER = jvc_web_main()

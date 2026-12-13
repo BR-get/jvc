@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-JVC_SRC="${JVC_SRC:-$(dirname "$0")/..}"
+JVC_SRC="${JVC_SRC:-/d/Doc/jvc}"
 JAV_BIN="${JAV_PY:-jvav}"
 if [ "$1" = "web" ]; then
   shift

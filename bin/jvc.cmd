@@ -1,15 +1,11 @@
 @echo off
 setlocal
-if "%JVC_SRC%"=="" set "JVC_SRC=%~dp0.."
+if "%JVC_SRC%"=="" set "JVC_SRC=D:\Doc\jvc"
 set "SCRIPT=%JVC_SRC%\src\jvc_cli.jvav"
 if /i "%~1"=="web" (
-  set "SCRIPT=%JVC_SRC%\src\jvc_web.jvav"
   shift
-  jvav -f "%SCRIPT%" -- --host 127.0.0.1 --port 0 %*
-  exit /b %ERRORLEVEL%
+  start "" /b cmd /c jvav -f "%JVC_SRC%\src\jvc_web.jvav" -- --host 127.0.0.1 --port 0 %*
+  echo JVAV Comments WebUI is starting in a separate window.
+  exit /b 0
 )
-if "%JAV_PY%"=="" (
-  jvav -f "%SCRIPT%" -- %*
-) else (
-  "%JAV_PY%" -f "%SCRIPT%" -- %*
-)
+jvav -f "%SCRIPT%" -- %*
