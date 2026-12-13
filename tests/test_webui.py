@@ -36,12 +36,19 @@ def test_webui_serves_api_and_page():
                     break
                 time.sleep(0.25)
             assert url, "web server did not print URL: " + out_path.read_text(encoding="utf-8", errors="replace")
-            for path in ["/", "/api/threads", "/api/comments", "/api/pending"]:
-                with urllib.request.urlopen(url + path.lstrip("/"), timeout=5) as r:
-                    assert r.status == 200
+            for path in ["/", "/api/threads", "/api/comments", "/api/pending", "/favicon.ico", "/not-a-page"]:
+                req = urllib.request.Request(url + path.lstrip("/"), method="GET")
+                with urllib.request.urlopen(req, timeout=5) as r:
                     body = r.read().decode("utf-8")
-                    if path.startswith("/api/"):
-                        json.loads(body)
+                    if path == "/favicon.ico":
+                        assert r.status in (200, 204)
+                    else:
+                        assert r.status == 200
+                    if path.startswith("/api/") or path == "/not-a-page":
+                        data = json.loads(body) if body else {}
+                        if path == "/not-a-page":
+                            assert data.get("ok") is True
+                            assert "not found" not in data
             html = urllib.request.urlopen(url, timeout=5).read().decode("utf-8")
             assert "JVC WebUI" in html and "api/search" in html
         finally:

@@ -28,4 +28,9 @@ jobs:
           python tests/test_core.py
           python tests/test_git_anchors.py
           python tests/test_cli_api.py
+          python tests/test_index_sync.py
+          python tests/test_anchor_migration.py
+          python tests/test_site.py
+          python tests/test_install_experience.py
+          python tests/test_launchers.py
           python tests/test_webui.py

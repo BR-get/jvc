@@ -21,21 +21,22 @@
   <main class="doc-main">
     <section class="doc-hero">
       <h1>JVAV Comments</h1>
-      <p>本地优先、仓库级的 JVAV 结构化评论系统。权威数据保存在 <code>.jvav-comments/</code>，SQLite 只做可重建索引。</p>
+      <p>本地优先、仓库级的 JVAV 结构化评论系统。安装后在任意 Git 仓库使用全局 <code>jvc</code> 命令，不需要 clone 本项目。</p>
       <p class="meta">页面版本：<code>jvc-site-v3-20261214</code></p>
     </section>
     <section class="doc-card note">
-      <h2>本地 WebUI</h2>
-      <p>在仓库中执行 <code>jvc web</code>，会打开独立窗口并打印本机地址，例如 <code>http://127.0.0.1:4143/</code>。页面支持浏览、搜索、新增、编辑、软删除评论，并查看 PENDING 锚点。</p>
-      <p class="meta">关闭那个独立窗口即可停止服务喵。</p>
+      <h2>一键安装</h2>
+      <pre>irm https://jvc.jvav-with-u.top/install.ps1 | iex</pre>
+      <p>安装完成后打开新终端，在任意 Git 仓库执行 <code>jvc init</code>。</p>
     </section>
     <section class="doc-card">
       <h2>快速开始</h2>
-      <pre>git clone https://github.com/BR-get/jvc.git
-cd jvc
+      <pre>cd &lt;your-repository&gt;
 jvc init
 jvc add --file README.md --message "这里需要补充说明" --author tester
-jvc list</pre>
+jvc list
+jvc web</pre>
+      <p class="meta"><code>jvc web</code> 在前台运行；按 <code>Ctrl+C</code> 退出，不会额外弹窗。</p>
     </section>
     <section class="doc-card">
       <h2>中文文档</h2>

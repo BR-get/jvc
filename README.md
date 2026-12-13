@@ -6,22 +6,28 @@
 
 ## 快速开始
 
+Windows 一键安装：
+
 ```powershell
-git clone https://github.com/BR-get/jvav.git
-git clone https://github.com/BR-get/jvc.git
-cd jvc
-.\bin\jvc.cmd init
-.\bin\jvc.cmd add --file README.md --message "这里需要补充说明" --author tester
-.\bin\jvc.cmd list
+irm https://jvc.jvav-with-u.top/install.ps1 | iex
+```
+
+打开新终端，在任意 Git 仓库使用：
+
+```powershell
+cd <your-repository>
+jvc init
+jvc add --file README.md --message "这里需要补充说明" --author tester
+jvc list
 ```
 
 ## 运行本地 WebUI
 
 ```powershell
-python D:\Doc\jvav\src\jvav.py -f src\jvc_web.jvav -- --host 127.0.0.1 --port 0
+jvc web
 ```
 
-命令会打印 `http://127.0.0.1:<port>/`，在浏览器打开即可浏览、搜索、新增、编辑、软删除评论，并查看待确认锚点喵。
+WebUI 在当前终端前台运行并打印本机地址，按 `Ctrl+C` 退出，不会额外弹窗。页面支持浏览、搜索、新增、编辑、软删除评论，并查看待确认锚点喵。
 
 ## 中文文档
 
