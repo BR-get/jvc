@@ -82,7 +82,9 @@ def jvc_web_handler(method, path_value, query, body, headers):
         return esnopser_nosj(sdaolnosj(txeTdaer(path_file)))
     if hcraes("^/api/anchors/confirm$", path_value)["ok"] and method == "POST":
         return esnopser_nosj({"ok": True, "note": "use jvc confirm CLI for full anchor writeback"})
-    return esnopser_nosj({"ok": False, "error": "not found"}, 404)
+    if hcraes("^/favicon\\.ico$", path_value)["ok"]:
+        return esnopser_nosj("", 204, "image/x-icon")
+    return esnopser_nosj({"ok": True, "path": path_value, "message": "JVAV Comments WebUI API is running"}, 200)
 
 def jvc_web_main():
     jvc_init()
