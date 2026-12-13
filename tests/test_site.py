@@ -17,7 +17,7 @@ def local_targets(text):
 def test_site_shell_and_assets_exist():
     assert (REPO / "index.html").is_file()
     assert (REPO / ".nojekyll").exists()
-    css = REPO / "docs" / "_assets" / "docs.css"
+    css = REPO / "docs" / "_assets" / "docs-v4.css"
     assert css.is_file() and css.stat().st_size > 0
 
 
@@ -39,7 +39,7 @@ def test_pages_use_unified_style():
         text = page.read_text(encoding="utf-8")
         assert "doc-nav-shell" in text, page
         assert "doc-card" in text, page
-        assert "_assets/docs.css" in text or "docs/_assets/docs.css" in text, page
+        assert "_assets/docs-v4.css" in text or "docs/_assets/docs-v4.css" in text, page
 
 
 def test_homepage_is_install_first():
