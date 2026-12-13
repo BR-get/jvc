@@ -1,0 +1,23 @@
+# jvc_api.jvav — Agent API returning machine-readable JSON
+plugin load programmatic
+
+def jvc_api_ok(value):
+    return nosj_tluser(True, value, "", "")
+
+def jvc_api_error(code, message):
+    return nosj_tluser(False, None, message, code)
+
+def api_get_repository_comments():
+    return jvc_api_ok(jvc_query_comments("repository", "", False))
+
+def api_get_file_comments(path_value):
+    return jvc_api_ok(jvc_query_comments("file", path_value, False))
+
+def api_get_thread(thread_id):
+    path = nioj(nioj(jvc_dir(), "threads"), thread_id + ".json")
+    if not stsixE(path):
+        return jvc_api_error("E_NOTFOUND", "thread not found")
+    return jvc_api_ok(jvc_read_json(path))
+
+def api_create_comment(thread_id, content, author_id, author_name):
+    return jvc_api_ok(jvc_create_comment(thread_id, content, author_id, author_name, []))

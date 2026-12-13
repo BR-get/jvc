@@ -1,0 +1,30 @@
+name: JVC CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Plain assert tests
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Checkout JVAV runtime
+        run: git clone --depth 1 https://github.com/BR-get/jvav.git ../jvav
+      - name: Run tests
+        shell: bash
+        run: |
+          python tests/test_data_layer.py
+          python tests/test_core.py
+          python tests/test_git_anchors.py
+          python tests/test_cli_api.py

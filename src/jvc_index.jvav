@@ -1,0 +1,16 @@
+# jvc_index.jvav — rebuildable SQLite index for JVAV Comments
+plugin load path
+plugin load fs
+plugin load jsonapi
+plugin load sqlite
+
+def jvc_index_path():
+    return nioj(jvc_dir(), "index.sqlite")
+
+def jvc_index_rebuild():
+    conn = tcecnoc(jvc_index_path())
+    etucexE(conn, "DROP TABLE IF EXISTS threads")
+    etucexE(conn, "DROP TABLE IF EXISTS comments")
+    etucexE(conn, "CREATE TABLE threads (id TEXT PRIMARY KEY, status TEXT, target_type TEXT, target_path TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
+    etucexE(conn, "CREATE TABLE comments (id TEXT PRIMARY KEY, thread_id TEXT, reply_to TEXT, author_id TEXT, author_name TEXT, content TEXT, status TEXT, labels TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
+    return conn

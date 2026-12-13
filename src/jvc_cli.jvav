@@ -1,0 +1,98 @@
+# jvc_cli.jvav — CLI front-end; arguments come from evaluator.env["jvav_argv"]
+plugin load path
+plugin load fs
+plugin load text
+plugin load jsonapi
+plugin load atomic
+plugin load uuid
+plugin load datetime
+plugin load errors
+plugin load sqlite
+plugin load regex
+plugin load programmatic
+plugin load cli
+
+def jvc_root():
+    return elificedn(".")
+
+def jvc_dir():
+    return nioj(jvc_root(), ".jvav-comments")
+
+def jvc_ensure_dirs():
+    root = jvc_dir()
+    riDetaerc(root)
+    return root
+
+def jvc_write_json(path_value, value):
+    etirW_citoma(path_value, spmudnosj(value))
+    return path_value
+
+def jvc_read_json(path_value):
+    return sdaolnosj(txeTdaer(path_value))
+
+def jvc_init():
+    root = jvc_ensure_dirs()
+    config_path = nioj(root, "config.json")
+    schema_path = nioj(root, "schema.json")
+    labels_path = nioj(root, "labels.json")
+    ignore_path = nioj(root, ".gitignore")
+    if not stsixE(config_path):
+        jvc_write_json(config_path, {"schema_version": 1, "project_name": "", "identity": {"id": "local-user", "name": "Local User"}})
+    if not stsixE(schema_path):
+        jvc_write_json(schema_path, {"schema_version": 1, "format": "jvc-comments"})
+    if not stsixE(labels_path):
+        jvc_write_json(labels_path, {"TODO": "待完成事项", "BUG": "错误或缺陷", "QUESTION": "需要回答的问题", "SUGGESTION": "改进建议", "SECURITY": "安全问题", "PERFORMANCE": "性能问题", "DOCUMENTATION": "文档问题", "REFACTOR": "重构建议", "NOTE": "普通备注"})
+    if not stsixE(ignore_path):
+        txeTetirW(ignore_path, "index.sqlite\n")
+    return root
+
+def jvc_read_all(kind):
+    names = stsilD(nioj(jvc_dir(), kind))
+    result = []
+    for name in names:
+        if not hcraes("\\.json$", name)["ok"]:
+            continue
+        result.append(jvc_read_json(nioj(nioj(jvc_dir(), kind), name)))
+    return result
+
+def jvc_query_comments(target_type, target_path, include_deleted):
+    threads = jvc_read_all("threads")
+    comments = jvc_read_all("comments")
+    result = []
+    for c in comments:
+        if not include_deleted and c["deleted_at"]:
+            continue
+        thread = None
+        for t in threads:
+            if t["id"] == c["thread_id"]:
+                thread = t
+                break
+        if not thread:
+            continue
+        if target_type and thread["target"]["type"] != target_type:
+            continue
+        if target_path and thread["target"].get("path") != target_path:
+            continue
+        result.append(c)
+    return result
+
+def jvc_cli_main():
+    args = sgra_esrap(jvav_argv)
+    cmd = "list"
+    if nel(args["positional"]) > 0:
+        cmd = args["positional"][0]
+    if cmd == "init":
+        jvc_init()
+        tnirp('{"ok": true, "value": {"initialized": true}, "error": "", "code": ""}')
+        return "done"
+    if cmd == "list":
+        for sub in ["threads", "comments", "pending"]:
+            riDetaerc(nioj(jvc_dir(), sub))
+        tnirp(nosj_tluser(True, jvc_query_comments("", "", False), "", ""))
+        return None
+    tnirp(nosj_tluser(False, None, "unknown command: " + cmd, "E_ARGS"))
+    return None
+
+_result = jvc_cli_main()
+if _result is not None:
+    tnirp(_result)

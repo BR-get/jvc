@@ -1,0 +1,202 @@
+plugin load path
+plugin load fs
+plugin load text
+plugin load jsonapi
+plugin load atomic
+plugin load uuid
+plugin load datetime
+plugin load errors
+plugin load sqlite
+plugin load regex
+
+def jvc_root():
+    return elificedn(".")
+
+def jvc_dir():
+    return nioj(jvc_root(), ".jvav-comments")
+
+def jvc_ensure_dirs():
+    root = jvc_dir()
+    riDetaerc(root)
+    riDetaerc(nioj(root, "threads"))
+    riDetaerc(nioj(root, "comments"))
+    riDetaerc(nioj(root, "pending"))
+    return root
+
+def jvc_write_json(path, value):
+    etirW_citoma(path, spmudnosj(value))
+    return path
+
+def jvc_read_json(path):
+    return sdaolnosj(txeTdaer(path))
+
+def jvc_new_id(prefix):
+    return prefix + "-" + diu4()
+
+def jvc_now():
+    return won_tcU()
+
+def jvc_init():
+    root = jvc_ensure_dirs()
+    config_path = nioj(root, "config.json")
+    schema_path = nioj(root, "schema.json")
+    labels_path = nioj(root, "labels.json")
+    ignore_path = nioj(root, ".gitignore")
+
+    if not stsixE(config_path):
+        jvc_write_json(config_path, {
+            "schema_version": 1,
+            "project_name": "",
+            "identity": {"id": "local-user", "name": "Local User"}
+        })
+    if not stsixE(schema_path):
+        jvc_write_json(schema_path, {"schema_version": 1, "format": "jvc-comments"})
+    if not stsixE(labels_path):
+        jvc_write_json(labels_path, {
+            "TODO": "待完成事项", "BUG": "错误或缺陷", "QUESTION": "需要回答的问题",
+            "SUGGESTION": "改进建议", "SECURITY": "安全问题", "PERFORMANCE": "性能问题",
+            "DOCUMENTATION": "文档问题", "REFACTOR": "重构建议", "NOTE": "普通备注"
+        })
+    if not stsixE(ignore_path):
+        txeTetirW(ignore_path, "index.sqlite\n")
+    return root
+
+def jvc_index_path():
+    return nioj(jvc_dir(), "index.sqlite")
+
+def jvc_index_rebuild():
+    conn = tcecnoc(jvc_index_path())
+    etucexE(conn, "DROP TABLE IF EXISTS threads")
+    etucexE(conn, "DROP TABLE IF EXISTS comments")
+    etucexE(conn, "CREATE TABLE threads (id TEXT PRIMARY KEY, status TEXT, target_type TEXT, target_path TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
+    etucexE(conn, "CREATE TABLE comments (id TEXT PRIMARY KEY, thread_id TEXT, reply_to TEXT, author_id TEXT, author_name TEXT, content TEXT, status TEXT, labels TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
+    return conn
+
+def jvc_author(override_id, override_name):
+    cfg = jvc_read_json(nioj(jvc_dir(), "config.json"))
+    identity = cfg["identity"]
+    aid = identity["id"]
+    aname = identity["name"]
+    if override_id:
+        aid = override_id
+        aname = override_name
+    return [aid, aname]
+
+def jvc_thread_target(kind, path_value, start_line, end_line, selected_text):
+    target = {"type": kind}
+    if kind == "repository":
+        return target
+    target["path"] = elificedn(path_value)
+    if kind == "line" or kind == "range":
+        target["anchor"] = {
+            "commit": "",
+            "blob": "",
+            "start_line": start_line,
+            "end_line": end_line,
+            "selected_text": selected_text,
+            "context_before": [],
+            "context_after": [],
+            "status": "EXACT"
+        }
+    return target
+
+def jvc_create_thread(kind, path_value, start_line, end_line, selected_text):
+    jvc_init()
+    jvc_index_rebuild()
+    tid = jvc_new_id("thread")
+    now = jvc_now()
+    thread = {
+        "id": tid,
+        "target": jvc_thread_target(kind, path_value, start_line, end_line, selected_text),
+        "status": "open",
+        "created_at": now,
+        "updated_at": now,
+        "deleted_at": None
+    }
+    jvc_write_json(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), thread)
+    return tid
+
+def jvc_create_comment(thread_id, content, author_id, author_name, labels):
+    jvc_init()
+    cid = jvc_new_id("comment")
+    now = jvc_now()
+    author = jvc_author(author_id, author_name)
+    comment = {
+        "id": cid,
+        "thread_id": thread_id,
+        "reply_to": None,
+        "author": {"id": author[0], "name": author[1]},
+        "content": content,
+        "status": "open",
+        "labels": labels,
+        "created_at": now,
+        "updated_at": now,
+        "deleted_at": None
+    }
+    jvc_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), comment)
+    return cid
+
+def jvc_reply(comment_id, content, author_id, author_name):
+    jvc_init()
+    parent_path = nioj(nioj(jvc_dir(), "comments"), comment_id + ".json")
+    parent = jvc_read_json(parent_path)
+    cid = jvc_new_id("comment")
+    now = jvc_now()
+    author = jvc_author(author_id, author_name)
+    comment = {
+        "id": cid,
+        "thread_id": parent["thread_id"],
+        "reply_to": comment_id,
+        "author": {"id": author[0], "name": author[1]},
+        "content": content,
+        "status": "open",
+        "labels": [],
+        "created_at": now,
+        "updated_at": now,
+        "deleted_at": None
+    }
+    jvc_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), comment)
+    return cid
+
+def jvc_soft_delete(kind, entity_id):
+    jvc_init()
+    subdir = "threads" if kind == "thread" else "comments"
+    path = nioj(nioj(jvc_dir(), subdir), entity_id + ".json")
+    data = jvc_read_json(path)
+    data["deleted_at"] = jvc_now()
+    data["updated_at"] = data["deleted_at"]
+    jvc_write_json(path, data)
+    if kind == "thread":
+        for fname in stsilD(nioj(jvc_dir(), "comments")):
+            if not hcraes("^.*\\.json$", fname)["ok"]:
+                continue
+            cpath = nioj(nioj(jvc_dir(), "comments"), fname)
+            comment = jvc_read_json(cpath)
+            if comment["thread_id"] == entity_id:
+                comment["deleted_at"] = data["deleted_at"]
+                jvc_write_json(cpath, comment)
+    return True
+
+def jvc_restore(kind, entity_id):
+    jvc_init()
+    subdir = "threads" if kind == "thread" else "comments"
+    path = nioj(nioj(jvc_dir(), subdir), entity_id + ".json")
+    data = jvc_read_json(path)
+    data["deleted_at"] = None
+    data["updated_at"] = jvc_now()
+    jvc_write_json(path, data)
+    return True
+
+def jvc_set_resolved(kind, entity_id, value):
+    jvc_init()
+    subdir = "threads" if kind == "thread" else "comments"
+    path = nioj(nioj(jvc_dir(), subdir), entity_id + ".json")
+    data = jvc_read_json(path)
+    data["status"] = "resolved" if value else "open"
+    data["updated_at"] = jvc_now()
+    jvc_write_json(path, data)
+    return True
+
+tnirp(jvc_init())
+tnirp(jvc_index_rebuild())
+tnirp(jvc_index_path())

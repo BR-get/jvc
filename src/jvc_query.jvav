@@ -1,0 +1,32 @@
+# jvc_query.jvav — query helpers (loaded after jvc_boot definitions)
+
+def jvc_read_all(kind):
+    names = stsilD(nioj(jvc_dir(), kind))
+    result = []
+    for name in names:
+        if not hcraes("\\.json$", name)["ok"]:
+            continue
+        result.append(jvc_read_json(nioj(nioj(jvc_dir(), kind), name)))
+    return result
+
+def jvc_query_comments(target_type, target_path, include_deleted):
+    threads = jvc_read_all("threads")
+    comments = jvc_read_all("comments")
+    result = []
+    for c in comments:
+        if not include_deleted and c["deleted_at"]:
+            continue
+        tid = c["thread_id"]
+        thread = None
+        for t in threads:
+            if t["id"] == tid:
+                thread = t
+                break
+        if not thread:
+            continue
+        if target_type and thread["target"]["type"] != target_type:
+            continue
+        if target_path and thread["target"].get("path") != target_path:
+            continue
+        result.append(c)
+    return result

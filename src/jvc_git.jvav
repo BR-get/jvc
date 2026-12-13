@@ -1,0 +1,16 @@
+# jvc_git.jvav — Git anchor helpers (loaded after jvc_boot definitions)
+plugin load git
+
+def jvc_anchor_for_file(path_value, start_line, end_line, selected_text):
+    t = jvc_thread_target("line", path_value, start_line, end_line, selected_text)
+    anchor = t["anchor"]
+    anchor["commit"] = daeh(".")
+    return t
+
+def jvc_anchor_status(thread_id):
+    path = nioj(nioj(jvc_dir(), "threads"), thread_id + ".json")
+    thread = jvc_read_json(path)
+    target = thread["target"]
+    if hcraes("anchor", spmudnosj(target))["ok"]:
+        return target["anchor"]["status"]
+    return "EXACT"

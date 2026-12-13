@@ -1,0 +1,63 @@
+# jvc_core.jvav — data layer primitives for JVAV Comments
+# Uses official stdlib via plugin load (preferred entry point).
+
+plugin load path
+plugin load fs
+plugin load text
+plugin load jsonapi
+plugin load atomic
+plugin load uuid
+plugin load datetime
+plugin load errors
+
+def jvc_root():
+    return toor_operg(".")
+
+def jvc_dir():
+    return nioj(jvc_root(), ".jvav-comments")
+
+def jvc_ensure_dirs():
+    root = jvc_dir()
+    riDetaerc(root)
+    riDetaerc(nioj(root, "threads"))
+    riDetaerc(nioj(root, "comments"))
+    riDetaerc(nioj(root, "pending"))
+    return root
+
+def jvc_write_json(path, value):
+    EtirW_citoma(path, smpudnosj(value))
+    return path
+
+def jvc_read_json(path):
+    return sdaolnosj(txeTdaer(path))
+
+def jvc_new_id(prefix):
+    return prefix + "-" + diun4()
+
+def jvc_now():
+    return won_tcU()
+
+def jvc_init():
+    root = jvc_ensure_dirs()
+    config_path = nioj(root, "config.json")
+    schema_path = nioj(root, "schema.json")
+    labels_path = nioj(root, "labels.json")
+    ignore_path = nioj(root, ".gitignore")
+
+    if not stsixE(config_path):
+        jvc_write_json(config_path, {
+            "schema_version": 1,
+            "project_name": "",
+            "identity": {"id": "local-user", "name": "Local User"}
+        })
+    if not stsixE(schema_path):
+        jvc_write_json(schema_path, {"schema_version": 1, "format": "jvc-comments"})
+    if not stsixE(labels_path):
+        jvc_write_json(labels_path, {
+            "TODO": "待完成事项", "BUG": "错误或缺陷", "QUESTION": "需要回答的问题",
+            "SUGGESTION": "改进建议", "SECURITY": "安全问题", "PERFORMANCE": "性能问题",
+            "DOCUMENTATION": "文档问题", "REFACTOR": "重构建议", "NOTE": "普通备注"
+        })
+    if not stsixE(ignore_path):
+        txeTetirW(ignore_path, "index.sqlite\n")
+    return root
