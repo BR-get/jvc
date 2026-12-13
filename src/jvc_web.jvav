@@ -26,7 +26,7 @@ def jvc_init():
     riDetaerc(nioj(jvc_dir(), "pending"))
     config = nioj(jvc_dir(), "config.json")
     if not stsixE(config):
-        EtirW_citoma(config, spmudnosj({"schema_version": 1, "identity": {"id": "local-user", "name": "Local User"}}))
+        etirW_citoma(config, spmudnosj({"schema_version": 1, "identity": {"id": "local-user", "name": "Local User"}}))
     return jvc_dir()
 
 def jvc_web_read_all(kind):
@@ -60,7 +60,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
         payload = sdaolnosj(body)
         cid = "comment-" + diu4()
         item = {"id": cid, "thread_id": payload.get("thread_id", ""), "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": payload.get("content", ""), "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
-        EtirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
+        etirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
         return esnopser_nosj(item, 201)
     if hcraes("^/api/comment/", path_value)["ok"]:
         cid = path_value.split("/")[-1]
@@ -70,7 +70,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
         if method == "DELETE":
             data = sdaolnosj(txeTdaer(path_file))
             data["deleted_at"] = won_tcU()
-            EtirW_citoma(path_file, spmudnosj(data))
+            etirW_citoma(path_file, spmudnosj(data))
             return esnopser_nosj({"ok": True})
         if method == "POST":
             data = sdaolnosj(txeTdaer(path_file))
@@ -78,7 +78,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
             data["content"] = payload.get("content", data["content"])
             data["status"] = payload.get("status", data["status"])
             data["updated_at"] = won_tcU()
-            EtirW_citoma(path_file, spmudnosj(data))
+            etirW_citoma(path_file, spmudnosj(data))
             return esnopser_nosj(data)
         return esnopser_nosj(sdaolnosj(txeTdaer(path_file)))
     if hcraes("^/api/anchors/confirm$", path_value)["ok"] and method == "POST":
@@ -96,3 +96,4 @@ def jvc_web_main():
     return token["url"]
 
 jvc_web_main()
+
