@@ -1,4 +1,4 @@
-# jvc_api.jvav — Agent API returning machine-readable JSON
+# jvc_api.jvav — Agent API; load jvc_cli.jvav first
 plugin load programmatic
 
 def jvc_api_ok(value):
@@ -8,16 +8,67 @@ def jvc_api_error(code, message):
     return nosj_tluser(False, None, message, code)
 
 def api_get_repository_comments():
-    return jvc_api_ok(jvc_query_comments("repository", "", False))
+    return jvc_api_ok(jvc_query_comments("repository", "", False, "", "", "", ""))
+
+def api_get_directory_comments(path_value):
+    return jvc_api_ok(jvc_query_comments("directory", path_value, False, "", "", "", ""))
 
 def api_get_file_comments(path_value):
-    return jvc_api_ok(jvc_query_comments("file", path_value, False))
+    return jvc_api_ok(jvc_query_comments("file", path_value, False, "", "", "", ""))
+
+def api_get_line_comments(path_value):
+    return jvc_api_ok(jvc_query_comments("line", path_value, False, "", "", "", ""))
 
 def api_get_thread(thread_id):
-    path = nioj(nioj(jvc_dir(), "threads"), thread_id + ".json")
-    if not stsixE(path):
+    data = jvc_find("thread", thread_id)
+    if not data:
         return jvc_api_error("E_NOTFOUND", "thread not found")
-    return jvc_api_ok(jvc_read_json(path))
+    comments = []
+    for c in jvc_read_all("comments"):
+        if c["thread_id"] == thread_id:
+            comments.append(c)
+    return jvc_api_ok({"thread": data, "comments": comments})
 
 def api_create_comment(thread_id, content, author_id, author_name):
-    return jvc_api_ok(jvc_create_comment(thread_id, content, author_id, author_name, []))
+    cid = jvc_create_comment(thread_id, content, author_id, author_name, [])
+    return jvc_api_ok({"comment_id": cid})
+
+def api_reply_comment(comment_id, content, author_id, author_name):
+    parent = jvc_find("comment", comment_id)
+    if not parent:
+        return jvc_api_error("E_NOTFOUND", "comment not found")
+    cid = jvc_new_id("comment")
+    now = jvc_now()
+    who = jvc_author(author_id, author_name)
+    reply = {"id": cid, "thread_id": parent["thread_id"], "reply_to": comment_id, "author": {"id": who[0], "name": who[1]}, "content": content, "status": "open", "labels": [], "created_at": now, "updated_at": now, "deleted_at": None}
+    jvc_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), reply)
+    return jvc_api_ok({"comment_id": cid})
+
+def api_edit_comment(comment_id, content):
+    data = jvc_find("comment", comment_id)
+    if not data:
+        return jvc_api_error("E_NOTFOUND", "comment not found")
+    data["content"] = content
+    return jvc_api_ok({"updated": jvc_save("comment", comment_id, data)})
+
+def api_delete_comment(comment_id):
+    return jvc_api_ok({"deleted": jvc_soft_delete("comment", comment_id)})
+
+def api_restore_comment(comment_id):
+    return jvc_api_ok({"restored": jvc_restore("comment", comment_id)})
+
+def api_resolve_comment(comment_id):
+    return jvc_api_ok({"resolved": jvc_set_resolved("comment", comment_id, True)})
+
+def api_reopen_comment(comment_id):
+    return jvc_api_ok({"reopened": jvc_set_resolved("comment", comment_id, False)})
+
+def api_search_comments(query):
+    return jvc_api_ok(jvc_query_comments("", "", False, "", "", "", query))
+
+def api_sync_comments():
+    jvc_index_rebuild()
+    issues = jvc_consistency_check()
+    if nel(issues) == 0:
+        return jvc_api_ok([])
+    return jvc_api_error("E_DATA", spmudnosj(issues))

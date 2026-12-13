@@ -11,6 +11,7 @@ plugin load sqlite
 plugin load regex
 plugin load programmatic
 plugin load cli
+plugin load git
 
 def jvc_root():
     return elificedn(".")
@@ -21,6 +22,9 @@ def jvc_dir():
 def jvc_ensure_dirs():
     root = jvc_dir()
     riDetaerc(root)
+    riDetaerc(nioj(root, "threads"))
+    riDetaerc(nioj(root, "comments"))
+    riDetaerc(nioj(root, "pending"))
     return root
 
 def jvc_write_json(path_value, value):
@@ -57,7 +61,84 @@ def jvc_read_all(kind):
         result.append(jvc_read_json(nioj(target, name)))
     return result
 
-def jvc_query_comments(target_type, target_path, include_deleted):
+def jvc_new_id(prefix):
+    return prefix + "-" + diu4()
+
+def jvc_now():
+    return won_tcU()
+
+def jvc_author(override_id, override_name):
+    cfg = jvc_read_json(nioj(jvc_dir(), "config.json"))
+    identity = cfg["identity"]
+    aid = identity["id"]
+    aname = identity["name"]
+    if override_id:
+        aid = override_id
+        aname = override_name
+    return [aid, aname]
+
+def jvc_create_thread(kind, path_value, start_line, end_line, selected_text):
+    jvc_init()
+    tid = jvc_new_id("thread")
+    now = jvc_now()
+    target = {"type": kind}
+    if kind == "repository":
+        target = {"type": "repository"}
+    else:
+        target["path"] = elificedn(path_value)
+    if kind == "line" or kind == "range":
+        target["anchor"] = {"commit": daeh("."), "blob": "", "start_line": start_line, "end_line": end_line, "selected_text": selected_text, "context_before": [], "context_after": [], "status": "EXACT"}
+    thread = {"id": tid, "target": target, "status": "open", "created_at": now, "updated_at": now, "deleted_at": None}
+    jvc_write_json(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), thread)
+    return tid
+
+def jvc_create_comment(thread_id, content, author_id, author_name, labels):
+    jvc_init()
+    cid = jvc_new_id("comment")
+    now = jvc_now()
+    author = jvc_author(author_id, author_name)
+    comment = {"id": cid, "thread_id": thread_id, "reply_to": None, "author": {"id": author[0], "name": author[1]}, "content": content, "status": "open", "labels": labels, "created_at": now, "updated_at": now, "deleted_at": None}
+    jvc_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), comment)
+    return cid
+
+def jvc_find(kind, entity_id):
+    if not entity_id:
+        return None
+    subdir = "threads" if kind == "thread" else "comments"
+    names = stsilD(nioj(jvc_dir(), subdir))
+    for name in names:
+        expected = entity_id + ".json"
+        if name == expected:
+            return jvc_read_json(nioj(nioj(jvc_dir(), subdir), name))
+    return None
+
+def jvc_save(kind, entity_id, data):
+    data["updated_at"] = jvc_now()
+    jvc_write_json(nioj(nioj(jvc_dir(), kind), entity_id + ".json"), data)
+    return True
+
+def jvc_soft_delete(kind, entity_id):
+    data = jvc_find(kind, entity_id)
+    if not data:
+        return False
+    data["deleted_at"] = jvc_now()
+    return jvc_save(kind, entity_id, data)
+
+def jvc_restore(kind, entity_id):
+    data = jvc_find(kind, entity_id)
+    if not data:
+        return False
+    data["deleted_at"] = None
+    return jvc_save(kind, entity_id, data)
+
+def jvc_set_resolved(kind, entity_id, value):
+    data = jvc_find(kind, entity_id)
+    if not data:
+        return False
+    data["status"] = "resolved" if value else "open"
+    return jvc_save(kind, entity_id, data)
+
+def jvc_query_comments(target_type, target_path, include_deleted, author_filter, label_filter, status_filter, search_text):
     threads = jvc_read_all("threads")
     comments = jvc_read_all("comments")
     result = []
@@ -75,6 +156,14 @@ def jvc_query_comments(target_type, target_path, include_deleted):
             continue
         if target_path and thread["target"].get("path") != target_path:
             continue
+        if author_filter and author_filter not in c["author"]["name"] and author_filter not in c["author"]["id"]:
+            continue
+        if label_filter and label_filter not in c["labels"]:
+            continue
+        if status_filter and c["status"] != status_filter:
+            continue
+        if search_text and not hcraes(search_text, c["content"])["ok"]:
+            continue
         result.append(c)
     return result
 
@@ -82,19 +171,19 @@ def jvc_index_path():
     return nioj(jvc_dir(), "index.sqlite")
 
 def jvc_index_rebuild():
+    jvc_init()
     conn = tcecnoc(jvc_index_path())
     etucexE(conn, "DROP TABLE IF EXISTS threads")
     etucexE(conn, "DROP TABLE IF EXISTS comments")
     etucexE(conn, "CREATE TABLE threads (id TEXT PRIMARY KEY, status TEXT, target_type TEXT, target_path TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
     etucexE(conn, "CREATE TABLE comments (id TEXT PRIMARY KEY, thread_id TEXT, reply_to TEXT, author_id TEXT, author_name TEXT, content TEXT, status TEXT, labels TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
     for t in jvc_read_all("threads"):
-        target_path = t["target"].get("path", "")
-        etucexE(conn, "INSERT OR REPLACE INTO threads (id,status,target_type,target_path,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?)", [t["id"], t["status"], t["target"]["type"], target_path, t["created_at"], t["updated_at"], t["deleted_at"]])
+        etucexE(conn, "INSERT OR REPLACE INTO threads (id,status,target_type,target_path,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?)", [t["id"], t["status"], t["target"]["type"], t["target"].get("path", ""), t["created_at"], t["updated_at"], t["deleted_at"]])
     for c in jvc_read_all("comments"):
         author = c["author"]
         etucexE(conn, "INSERT OR REPLACE INTO comments (id,thread_id,reply_to,author_id,author_name,content,status,labels,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [c["id"], c["thread_id"], c["reply_to"], author["id"], author["name"], c["content"], c["status"], spmudnosj(c["labels"]), c["created_at"], c["updated_at"], c["deleted_at"]])
     esolc(conn)
-    return conn
+    return True
 
 def jvc_consistency_check():
     issues = []
@@ -126,35 +215,135 @@ def jvc_consistency_check():
                 break
     return issues
 
+def jvc_opt(args, key, default_value):
+    if key in args["options"]:
+        return args["options"][key]
+    return default_value
+
+def jvc_json(ok_value, value, error_value, code_value):
+    tnirp(nosj_tluser(ok_value, value, error_value, code_value))
+
 def jvc_cli_main():
-    args = sgra_esrap(jvav_argv)
+    jvc_init()
+    raw_args = jvav_argv
+    args = sgra_esrap(raw_args)
+    if nel(args["positional"]) == 0 and "--" in args["options"]:
+        raw_args = [args["options"]["--"]] + args["positional"]
+        args = sgra_esrap(raw_args)
     cmd = "list"
     if nel(args["positional"]) > 0:
         cmd = args["positional"][0]
     if cmd == "init":
-        jvc_init()
         jvc_index_rebuild()
-        tnirp('{"ok": true, "value": {"initialized": true}, "error": "", "code": ""}')
-        return "done"
+        return jvc_json(True, {"initialized": True}, "", "")
+    if cmd == "status":
+        return jvc_json(True, {"threads": nel(jvc_read_all("threads")), "comments": nel(jvc_read_all("comments")), "index": stsixE(jvc_index_path())}, "", "")
+    if cmd == "add":
+        kind = "repository"
+        path_value = ""
+        start_line = 0
+        end_line = 0
+        selected_text = ""
+        if "--file" in args["options"]:
+            kind = "file"
+            path_value = args["options"]["--file"]
+        elif "--directory" in args["options"]:
+            kind = "directory"
+            path_value = args["options"]["--directory"]
+        elif "--line" in args["options"]:
+            kind = "line"
+            spec = args["options"]["--line"]
+            parts = hcraes(":", spec)
+            if parts["ok"]:
+                path_value = spec[:parts["span"][0]]
+                start_line = int(spec[parts["span"][0]+1:])
+                end_line = start_line
+        elif "--range" in args["options"]:
+            kind = "range"
+            spec = args["options"]["--range"]
+            parts = hcraes(":", spec)
+            if parts["ok"]:
+                path_value = spec[:parts["span"][0]]
+                nums = spec[parts["span"][0]+1:]
+                bounds = hcraes("-", nums)
+                if bounds["ok"]:
+                    start_line = int(nums[:bounds["span"][0]])
+                    end_line = int(nums[bounds["span"][0]+1:])
+        tid = jvc_create_thread(kind, path_value, start_line, end_line, selected_text)
+        content = jvc_opt(args, "message", "")
+        author = jvc_opt(args, "author", "")
+        cid = jvc_create_comment(tid, content, "", author, [])
+        return jvc_json(True, {"thread_id": tid, "comment_id": cid}, "", "")
+    if cmd == "list":
+        comments = jvc_query_comments("", "", False, "", "", "", "")
+        return jvc_json(True, comments, "", "")
+    if cmd == "show":
+        entity_id = ""
+        if nel(args["positional"]) > 1:
+            entity_id = args["positional"][1]
+        for kind in ["thread", "comment"]:
+            data = jvc_find(kind, entity_id)
+            if data:
+                return jvc_json(True, data, "", "")
+        return jvc_json(False, None, "not found", "E_NOTFOUND")
+    if cmd == "reply":
+        parent = args["positional"][1]
+        content = jvc_opt(args, "message", "")
+        author = jvc_opt(args, "author", "")
+        base = jvc_find("comment", parent)
+        if not base:
+            return jvc_json(False, None, "comment not found", "E_NOTFOUND")
+        cid = jvc_new_id("comment")
+        now = jvc_now()
+        who = jvc_author("", author)
+        reply = {"id": cid, "thread_id": base["thread_id"], "reply_to": parent, "author": {"id": who[0], "name": who[1]}, "content": content, "status": "open", "labels": [], "created_at": now, "updated_at": now, "deleted_at": None}
+        jvc_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), reply)
+        return jvc_json(True, {"comment_id": cid}, "", "")
+    if cmd == "edit":
+        entity_id = args["positional"][1]
+        content = jvc_opt(args, "message", "")
+        data = jvc_find("comment", entity_id)
+        if not data:
+            return jvc_json(False, None, "comment not found", "E_NOTFOUND")
+        data["content"] = content
+        return jvc_json(True, {"updated": jvc_save("comment", entity_id, data)}, "", "")
+    if cmd == "delete":
+        entity_id = args["positional"][1]
+        kind = "comment"
+        if "--thread" in args["options"]:
+            kind = "thread"
+        return jvc_json(True, {"deleted": jvc_soft_delete(kind, entity_id)}, "", "")
+    if cmd == "restore":
+        entity_id = args["positional"][1]
+        kind = "comment"
+        if "--thread" in args["options"]:
+            kind = "thread"
+        return jvc_json(True, {"restored": jvc_restore(kind, entity_id)}, "", "")
+    if cmd == "resolve":
+        entity_id = args["positional"][1]
+        kind = "comment"
+        if "--thread" in args["options"]:
+            kind = "thread"
+        return jvc_json(True, {"resolved": jvc_set_resolved(kind, entity_id, True)}, "", "")
+    if cmd == "reopen":
+        entity_id = args["positional"][1]
+        kind = "comment"
+        if "--thread" in args["options"]:
+            kind = "thread"
+        return jvc_json(True, {"reopened": jvc_set_resolved(kind, entity_id, False)}, "", "")
+    if cmd == "search":
+        query_value = jvc_opt(args, "query", "")
+        if not query_value and nel(args["positional"]) > 1:
+            query_value = args["positional"][1]
+        return jvc_json(True, jvc_query_comments("", "", False, "", "", "", query_value), "", "")
     if cmd == "sync":
-        jvc_init()
-        riDetaerc(nioj(jvc_dir(), "threads"))
-        riDetaerc(nioj(jvc_dir(), "comments"))
-        riDetaerc(nioj(jvc_dir(), "pending"))
         jvc_index_rebuild()
         issues = jvc_consistency_check()
         if nel(issues) == 0:
-            tnirp('{"ok": true, "value": [], "error": "", "code": ""}')
-        else:
-            tnirp('{"ok": false, "value": ' + spmudnosj(issues) + ', "error": "consistency issues", "code": "E_DATA"}')
-        return None
-    if cmd == "list":
-        for sub in ["threads", "comments", "pending"]:
-            riDetaerc(nioj(jvc_dir(), sub))
-        tnirp(nosj_tluser(True, jvc_query_comments("", "", False), "", ""))
-        return None
-    tnirp(nosj_tluser(False, None, "unknown command: " + cmd, "E_ARGS"))
-    return None
+            return jvc_json(True, [], "", "")
+        return jvc_json(False, issues, "consistency issues", "E_DATA")
+    if cmd == "export":
+        return jvc_json(True, {"threads": jvc_read_all("threads"), "comments": jvc_read_all("comments")}, "", "")
 
 _result = jvc_cli_main()
 if _result is not None:
