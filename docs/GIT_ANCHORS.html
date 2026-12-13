@@ -1,33 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<title>Git 锚点 - JVC</title>
-<link rel="stylesheet" href="./_assets/docs.css">
-</head>
-<body>
-<div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./SECURITY.html">安全</a></nav></div>
-<main class="doc-main">
-<section class="doc-hero">
-<h1>Git 锚点</h1>
-<p>JVC 中文文档。统一设计规范见 <a href="./DESIGN_SYSTEM.html">设计系统</a>。</p>
-</section>
-<section class="doc-card">
-
-行和区间评论会保存 commit、blob、起止行、选中文本、前后文和锚点状态喵。
-
-状态：
-
-- `EXACT`：原位置仍然准确。
-- `MOVED`：已找到可靠的新位置，并一次性保存完整 Thread。
-- `AMBIGUOUS`：找到多个候选，必须人工确认。
-- `ORPHANED`：找不到原内容，不自动迁移。
-- `PENDING`：迁移等待人工确认。
-
-规则：原始锚点不可被静默覆盖；不确定迁移写入 `.jvav-comments/pending/`，通过 `jvc anchors` 查看，通过 `jvc confirm <pending-id> --index <n>` 确认喵。喵喵喵
-
-</section>
-</main>
-</body>
-</html>
-
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Git 锚点 - JVC</title><link rel="stylesheet" href="./_assets/docs.css"></head>
+<body><div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./GIT_ANCHORS.html">Git 锚点</a><a href="./SECURITY.html">安全</a></nav></div><main class="doc-main"><section class="doc-hero"><h1>Git 锚点</h1><p>JVC 中文文档。首页提供一键安装，安装后在任意 Git 仓库使用 <code>jvc</code> 命令。</p></section><section class="doc-card"><p>行和区间评论会保存 commit、blob、起止行、选中文本、前后文和锚点状态喵。</p>
+<p>状态：</p>
+<ul><li><code>EXACT</code>：原位置仍然准确。</li><li><code>MOVED</code>：已找到可靠的新位置，并一次性保存完整 Thread。</li><li><code>AMBIGUOUS</code>：找到多个候选，必须人工确认。</li><li><code>ORPHANED</code>：找不到原内容，不自动迁移。</li><li><code>PENDING</code>：迁移等待人工确认。</li></ul>
+<p>规则：原始锚点不可被静默覆盖；不确定迁移写入 <code>.jvav-comments/pending/</code>，通过 <code>jvc anchors</code> 查看，通过 <code>jvc confirm &lt;pending-id&gt; --index &lt;n&gt;</code> 确认喵。喵喵喵</p></section></main></body></html>

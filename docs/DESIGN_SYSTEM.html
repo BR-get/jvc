@@ -1,104 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<title>JVC 文档设计规范 - JVC</title>
-<link rel="stylesheet" href="./_assets/docs.css">
-</head>
-<body>
-<div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./SECURITY.html">安全</a></nav></div>
-<main class="doc-main">
-<section class="doc-hero">
-<h1>JVC 文档设计规范</h1>
-<p>JVC 中文文档。统一设计规范见 <a href="./DESIGN_SYSTEM.html">设计系统</a>。</p>
-</section>
-<section class="doc-card">
-
-## 目标
-
-JVAV 与 JVC 的文档和站点使用统一规范：深蓝紫科技感、清晰的信息层级、稳定的术语、可复用的组件样式。所有页面都应以内容可读和操作明确为第一目标。
-
-## 色彩
-
-| 名称 | 色值 | 用途 |
-|---|---|---|
-| 背景 | `#070b1a` | 页面底层背景 |
-| 卡片 | `#111a35` / `#0e1630` | 内容卡片 |
-| 边框 | `#2b3a73` | 卡片和输入框边框 |
-| 主文字 | `#e8ecff` | 正文 |
-| 次文字 | `#9aa9d4` | 元信息、说明 |
-| 主强调 | `#8b5cf6` | 主要按钮、标题点缀 |
-| 辅强调 | `#22d3ee` | 代码、状态提示 |
-| 成功 | `#34d399` | PASS、连接成功 |
-| 危险 | `#fb7185` | 删除、失败 |
-
-## 页面结构
-
-1. 顶部导航：产品名、文档入口、GitHub 入口、状态。
-2. 主标题区：一句话说明项目价值。
-3. 内容卡片：每个主题一个卡片，标题用 `h2`。
-4. 信息提示：用带边框的 card，重要提示加左侧强调线。
-5. 表格：用于命令、状态、字段说明。
-6. 代码块：用于命令、JSON、Jvav 片段；长内容横向滚动。
-
-## 标题层级
-
-- 每个页面只有一个 `h1`。
-- 主章节用 `h2`。
-- 子章节用 `h3`。
-- 不再使用孤立粗体代替标题。
-
-## 语言与术语
-
-- 默认简体中文，技术术语保留英文：Thread、Comment、Anchor、Agent API、SQLite、Git。
-- 命令和代码保持原样，不翻译。
-- 语气直接、温和、准确；避免夸张宣传。
-- 猫语气仅用于对话和轻松提示，不进入严肃 API 文档。
-
-## 组件规则
-
-### 卡片
-
-统一圆角、边框和轻微阴影；重要卡片使用渐变或左侧强调线。
-
-### 按钮
-
-主按钮使用紫色渐变；次要按钮使用深蓝底；危险按钮使用红色。按钮文字使用动词开头。
-
-### 状态
-
-- 成功：绿色。
-- 警告：黄色或左侧黄线。
-- 失败：红色。
-- 待处理：紫色 PENDING 标签。
-
-### 代码与数据
-
-所有命令、JSON、Jvav 示例使用代码块。字段名用行内代码。长 JSON 使用格式化缩进。
-
-## JVC 文档清单
-
-- `README.md`
-- `docs/INSTALLATION.zh-CN.md`
-- `docs/ARCHITECTURE.zh-CN.md`
-- `docs/STORAGE_FORMAT.zh-CN.md`
-- `docs/CLI_REFERENCE.zh-CN.md`
-- `docs/API_REFERENCE.zh-CN.md`
-- `docs/AGENT_INTEGRATION.zh-CN.md`
-- `docs/GIT_ANCHORS.zh-CN.md`
-- `docs/IDENTITY.zh-CN.md`
-- `docs/SECURITY.zh-CN.md`
-- `docs/TROUBLESHOOTING.zh-CN.md`
-- `docs/DESIGN_SYSTEM.zh-CN.md`
-
-## 迁移要求
-
-- 每页保留现有文件名，内部结构和样式按本规范整理。
-- 导航统一包含中文文档入口和 GitHub 入口。
-- 页面底部不再放无意义装饰，只保留必要说明喵。喵喵喵
-
-</section>
-</main>
-</body>
-</html>
-
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>JVC 文档设计规范 - JVC</title><link rel="stylesheet" href="./_assets/docs.css"></head>
+<body><div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./GIT_ANCHORS.html">Git 锚点</a><a href="./SECURITY.html">安全</a></nav></div><main class="doc-main"><section class="doc-hero"><h1>JVC 文档设计规范</h1><p>JVC 中文文档。首页提供一键安装，安装后在任意 Git 仓库使用 <code>jvc</code> 命令。</p></section><section class="doc-card"><p>JVC 的网站、文档和 WebUI 使用统一的浅色设计规范。</p>
+<h2>色彩</h2>
+<ul><li>页面背景：<code>#f6f7fb</code></li><li>卡片背景：<code>#ffffff</code></li><li>正文：<code>#172033</code></li><li>次要文字：<code>#667085</code></li><li>边框：<code>#dfe3ee</code></li><li>主强调：<code>#6d5df6</code></li><li>代码/链接：<code>#0e7490</code></li><li>成功：<code>#15803d</code></li><li>危险：<code>#dc2626</code></li></ul>
+<p>强调色用于按钮、链接和左侧提示线，不使用大面积深色背景喵。</p>
+<h2>页面结构</h2>
+<p>1. 白色顶部导航。</p>
+<p>2. 浅灰页面背景。</p>
+<p>3. 一个主标题卡片。</p>
+<p>4. 多个白色内容卡片。</p>
+<p>5. 表格和列表用于命令、字段和状态说明。</p>
+<p>6. 代码块浅灰底、深色文字。</p>
+<h2>规则</h2>
+<ul><li>所有页面使用 <code>docs/_assets/docs.css</code>。</li><li>主文档入口使用 HTML；Markdown 是文档源码，不作为主要网页入口。</li><li>每个页面包含统一导航。</li><li>页面默认简体中文，技术术语保留英文。</li><li>代码、命令和字段名使用行内代码或代码块。</li><li>不使用大面积黑底、渐变深色背景或霓虹风格喵。喵喵喵</li></ul></section></main></body></html>
