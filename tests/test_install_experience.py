@@ -20,7 +20,9 @@ def test_installer_exists_and_is_install_first():
 
 
 def test_clean_install_into_temp_home():
-    if not INSTALLER.is_file():
+    # install.ps1 is a Windows PowerShell installer. Other platforms verify the
+    # installer contract in the first test and run the CLI/WebUI suite normally.
+    if os.name != "nt" or not INSTALLER.is_file():
         return
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp) / "home"
