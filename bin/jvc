@@ -1,2 +1,8 @@
 #!/usr/bin/env sh
-python "$(dirname "$0")/../../jvav/src/jvav.py" -f "$(dirname "$0")/../src/jvc_cli.jvav" -- "$@"
+JVC_SRC="${JVC_SRC:-$(dirname "$0")/..}"
+JAV_BIN="${JAV_PY:-jvav}"
+if [ "$1" = "web" ]; then
+  shift
+  exec "$JAV_BIN" -f "$JVC_SRC/src/jvc_web.jvav" -- --host 127.0.0.1 --port 0 "$@"
+fi
+exec "$JAV_BIN" -f "$JVC_SRC/src/jvc_cli.jvav" -- "$@"
