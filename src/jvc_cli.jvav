@@ -344,6 +344,14 @@ def jvc_cli_main():
         return jvc_json(False, issues, "consistency issues", "E_DATA")
     if cmd == "export":
         return jvc_json(True, {"threads": jvc_read_all("threads"), "comments": jvc_read_all("comments")}, "", "")
+    if cmd == "anchors":
+        return jvc_json(True, jvc_read_all("pending"), "", "")
+    if cmd == "confirm":
+        pending_id = args["positional"][1]
+        index = 0
+        if "--index" in args["options"]:
+            index = int(args["options"]["--index"])
+        return jvc_json(True, {"confirmed": jvc_confirm_pending(pending_id, index)}, "", "")
 
 _result = jvc_cli_main()
 if _result is not None:
