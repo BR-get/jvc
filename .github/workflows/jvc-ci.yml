@@ -28,3 +28,4 @@ jobs:
           python tests/test_core.py
           python tests/test_git_anchors.py
           python tests/test_cli_api.py
+          python tests/test_webui.py

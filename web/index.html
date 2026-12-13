@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JVC WebUI</title>
+  <style>
+    :root { --bg:#070b1a; --panel:#111a35; --panel2:#172453; --line:#2b3a73; --text:#e8ecff; --muted:#9aa9d4; --accent:#8b5cf6; --cyan:#22d3ee; --green:#34d399; --red:#fb7185; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background: radial-gradient(circle at 20% 0%,#1e1b4b 0,#070b1a 45%); color:var(--text); }
+    header { padding:22px 32px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:20px; background:#0b1024cc; backdrop-filter: blur(10px); }
+    header strong { font-size:20px; letter-spacing:.5px; }
+    header span { color:var(--muted); font-size:13px; }
+    main { max-width:1180px; margin:28px auto; padding:0 24px; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+    .card { background:linear-gradient(180deg,var(--panel),#0e1630); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 10px 30px #0006; }
+    h2 { margin:0 0 14px; font-size:16px; color:#c7d2fe; }
+    input, textarea, button, select { font:inherit; }
+    input, textarea, select { width:100%; background:#0a1026; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:6px 0; }
+    textarea { min-height:80px; resize:vertical; }
+    button { border:0; border-radius:10px; padding:9px 14px; color:white; background:linear-gradient(135deg,var(--accent),#4f46e5); cursor:pointer; }
+    button.secondary { background:#243060; }
+    button.danger { background:var(--red); }
+    .row { display:flex; gap:8px; align-items:center; }
+    .list { max-height:420px; overflow:auto; display:grid; gap:10px; }
+    .item { border:1px solid var(--line); border-radius:12px; padding:12px; background:#0b132b; }
+    .meta { color:var(--muted); font-size:12px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:#312e81; color:#c7d2fe; font-size:11px; margin-right:6px; }
+    .ok { color:var(--green); }
+    .error { color:var(--red); }
+    pre { white-space:pre-wrap; word-break:break-word; color:var(--cyan); font-size:12px; }
+    @media (max-width:800px){ .grid{grid-template-columns:1fr} header{flex-direction:column;align-items:flex-start} }
+  </style>
+</head>
+<body>
+<header>
+  <strong>JVC WebUI</strong>
+  <span>本地可编辑 · 数据来自当前仓库 .jvav-comments</span>
+  <span id="status">连接中…</span>
+</header>
+<main>
+  <section class="grid">
+    <div class="card">
+      <h2>浏览与搜索</h2>
+      <input id="search" placeholder="搜索评论内容…">
+      <button onclick="loadComments()">刷新 / 搜索</button>
+      <div id="comments" class="list"></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>新增评论</h2>
+        <input id="thread_id" placeholder="Thread ID（留空则提示先 CLI 创建 Thread）">
+        <input id="author" placeholder="作者，例如 tester">
+        <textarea id="content" placeholder="评论内容"></textarea>
+        <button onclick="createComment()">创建 Comment</button>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h2>编辑 / 删除</h2>
+        <input id="edit_id" placeholder="Comment ID">
+        <textarea id="edit_content" placeholder="新内容 / 状态"></textarea>
+        <div class="row">
+          <button onclick="editComment()">保存</button>
+          <button class="danger" onclick="deleteComment()">软删除</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h2>锚点确认</h2>
+        <div id="pending"></div>
+        <p class="meta">完整锚点确认仍建议使用 <code>jvc confirm &lt;id&gt; --index &lt;n&gt;</code>，CLI 会一次性写回 Thread。</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+async function api(path, options={}) {
+  const r = await fetch(path, options);
+  return await r.json();
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+async function loadComments(){
+  const q = encodeURIComponent(document.getElementById('search').value || '');
+  const items = await api('/api/search?q='+q);
+  document.getElementById('comments').innerHTML = items.map(c => `
+    <div class="item">
+      <div class="meta"><span class="badge">${esc(c.status)}</span>${esc(c.id)} · ${esc(c.author?.name||'')}</div>
+      <div>${esc(c.content)}</div>
+      <div class="meta">thread: ${esc(c.thread_id)} · ${esc(c.created_at)}</div>
+      <div class="row"><button class="secondary" onclick="fillEdit('${esc(c.id)}',${JSON.stringify(c.content)})">填入编辑</button></div>
+    </div>`).join('') || '<p class="meta">暂无评论喵。</p>';
+}
+function fillEdit(id, content){
+  document.getElementById('edit_id').value = id;
+  document.getElementById('edit_content').value = content;
+}
+async function createComment(){
+  const body = { thread_id: document.getElementById('thread_id').value, author: document.getElementById('author').value, content: document.getElementById('content').value };
+  if (!body.thread_id) { alert('请先通过 CLI 创建 Thread，或使用 jvc add。'); return; }
+  const item = await api('/api/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  document.getElementById('status').textContent = item.id ? '已创建 '+item.id : '创建失败';
+  loadComments();
+}
+async function editComment(){
+  const id = document.getElementById('edit_id').value;
+  const body = { content: document.getElementById('edit_content').value };
+  await api('/api/comment/'+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  loadComments();
+}
+async function deleteComment(){
+  const id = document.getElementById('edit_id').value;
+  await api('/api/comment/'+encodeURIComponent(id),{method:'DELETE'});
+  loadComments();
+}
+async function loadPending(){
+  const items = await api('/api/pending');
+  document.getElementById('pending').innerHTML = items.map(p=>`<div class="item"><span class="badge">PENDING</span>${esc(p.id)}<br><span class="meta">${esc(p.thread_id)}</span></div>`).join('') || '<p class="meta">没有待确认锚点喵。</p>';
+}
+async function boot(){
+  try { await api('/api/threads'); document.getElementById('status').textContent='已连接'; document.getElementById('status').className='ok'; }
+  catch(e){ document.getElementById('status').textContent='连接失败'; document.getElementById('status').className='error'; }
+  await loadComments(); await loadPending();
+}
+boot();
+setInterval(loadPending, 10000);
+</script>
+</body>
+</html>

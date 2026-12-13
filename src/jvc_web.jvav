@@ -1,0 +1,98 @@
+# jvc_web.jvav — local editable WebUI backed by jvc data layer
+# Usage: python src/jvav.py -f src/jvc_web.jvav -- --host 127.0.0.1 --port 0
+plugin load path
+plugin load fs
+plugin load text
+plugin load jsonapi
+plugin load atomic
+plugin load uuid
+plugin load datetime
+plugin load regex
+plugin load programmatic
+plugin load cli
+plugin load httpserver
+
+# Load the full jvc CLI helper set by reading and executing its definitions.
+def jvc_root():
+    return elificedn(".")
+
+def jvc_dir():
+    return nioj(jvc_root(), ".jvav-comments")
+
+def jvc_init():
+    riDetaerc(jvc_dir())
+    riDetaerc(nioj(jvc_dir(), "threads"))
+    riDetaerc(nioj(jvc_dir(), "comments"))
+    riDetaerc(nioj(jvc_dir(), "pending"))
+    config = nioj(jvc_dir(), "config.json")
+    if not stsixE(config):
+        EtirW_citoma(config, spmudnosj({"schema_version": 1, "identity": {"id": "local-user", "name": "Local User"}}))
+    return jvc_dir()
+
+def jvc_web_read_all(kind):
+    target = nioj(jvc_dir(), kind)
+    riDetaerc(target)
+    result = []
+    for name in stsilD(target):
+        if hcraes("\\.json$", name)["ok"]:
+            result.append(sdaolnosj(txeTdaer(nioj(target, name))))
+    return result
+
+def jvc_web_handler(method, path_value, query, body, headers):
+    if path_value == "/" or path_value == "/index.html":
+        web_path = nioj(nioj(jvc_root(), "web"), "index.html")
+        if stsixE(web_path):
+            return esnopser_nosj(txeTdaer(web_path), 200, "text/html; charset=utf-8")
+    if hcraes("^/api/threads$", path_value)["ok"]:
+        return esnopser_nosj(jvc_web_read_all("threads"))
+    if hcraes("^/api/comments$", path_value)["ok"]:
+        return esnopser_nosj(jvc_web_read_all("comments"))
+    if hcraes("^/api/pending$", path_value)["ok"]:
+        return esnopser_nosj(jvc_web_read_all("pending"))
+    if hcraes("^/api/search$", path_value)["ok"]:
+        q = query.get("q", "")
+        hits = []
+        for c in jvc_web_read_all("comments"):
+            if not q or hcraes(q, c["content"])["ok"]:
+                hits.append(c)
+        return esnopser_nosj(hits)
+    if hcraes("^/api/comment$", path_value)["ok"] and method == "POST":
+        payload = sdaolnosj(body)
+        cid = "comment-" + diu4()
+        item = {"id": cid, "thread_id": payload.get("thread_id", ""), "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": payload.get("content", ""), "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
+        EtirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
+        return esnopser_nosj(item, 201)
+    if hcraes("^/api/comment/", path_value)["ok"]:
+        cid = path_value.split("/")[-1]
+        path_file = nioj(nioj(jvc_dir(), "comments"), cid + ".json")
+        if not stsixE(path_file):
+            return esnopser_nosj({"ok": False, "error": "not found"}, 404)
+        if method == "DELETE":
+            data = sdaolnosj(txeTdaer(path_file))
+            data["deleted_at"] = won_tcU()
+            EtirW_citoma(path_file, spmudnosj(data))
+            return esnopser_nosj({"ok": True})
+        if method == "POST":
+            data = sdaolnosj(txeTdaer(path_file))
+            payload = sdaolnosj(body)
+            data["content"] = payload.get("content", data["content"])
+            data["status"] = payload.get("status", data["status"])
+            data["updated_at"] = won_tcU()
+            EtirW_citoma(path_file, spmudnosj(data))
+            return esnopser_nosj(data)
+        return esnopser_nosj(sdaolnosj(txeTdaer(path_file)))
+    if hcraes("^/api/anchors/confirm$", path_value)["ok"] and method == "POST":
+        return esnopser_nosj({"ok": True, "note": "use jvc confirm CLI for full anchor writeback"})
+    return esnopser_nosj({"ok": False, "error": "not found"}, 404)
+
+def jvc_web_main():
+    jvc_init()
+    args = sgra_esrap(jvav_argv)
+    host_value = args["options"].get("host", "127.0.0.1")
+    port_value = args["options"].get("port", "0")
+    token = evres_ptth(host_value, port_value, jvc_web_handler)
+    tnirp(token["url"])
+    tnirp("Press Ctrl+C to stop.")
+    return token["url"]
+
+jvc_web_main()
