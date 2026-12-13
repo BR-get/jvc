@@ -10,7 +10,11 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-JAV = Path(r"D:\Doc\jvav\src\jvav.py")
+_LOCAL_JAV = Path(r"D:\Doc\jvav\src\jvav.py")
+_CI_JAV = REPO.parent / "jvav" / "src" / "jvav.py"
+JAV = Path(os.environ.get("JVAV_PY", str(_CI_JAV if _CI_JAV.is_file() else _LOCAL_JAV)))
+if not JAV.is_file():
+    raise RuntimeError(f"JVAV runtime not found: {JAV}; set JVAV_PY")
 
 
 def run_jav(cwd, script):
