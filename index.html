@@ -3,52 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JVAV Comments - 本地优先的仓库评论系统</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 0; color: #172033; background: #f7f8fb; }
-    header { background: #111827; color: white; padding: 24px 32px; }
-    header a { color: #a5b4fc; margin-left: 16px; }
-    main { max-width: 960px; margin: 32px auto; padding: 0 24px; }
-    section { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 10px #00000010; }
-    code, pre { background: #f1f5f9; border-radius: 6px; }
-    pre { padding: 16px; overflow-x: auto; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { text-align: left; border-bottom: 1px solid #e5e7eb; padding: 8px; }
-  </style>
+  <title>JVAV Comments - 仓库级结构化评论</title>
+  <meta name="jvc-page-version" content="jvc-site-v3-20261214">
+  <link rel="stylesheet" href="./docs/_assets/docs.css">
 </head>
 <body>
-<header>
-  <strong>JVAV Comments (jvc)</strong>
-  <a href="./README.md">中文文档</a>
-  <a href="https://github.com/BR-get/jvc">GitHub</a>
-</header>
-<main>
-  <section>
-    <h1>仓库级结构化评论，数据留在你的仓库里喵</h1>
-    <p>jvc 使用 <code>.jvav-comments/</code> 中的 JSON 文件作为权威数据，SQLite 只作为可重建索引。它支持仓库、目录、文件、行、区间评论，并通过 Git 锚点跟踪代码位置变化。</p>
-  </section>
-  <section>
-    <h2>一键体验</h2>
-    <pre>git clone https://github.com/BR-get/jvc.git
+  <div class="doc-nav-shell"><nav class="doc-nav">
+    <a href="./index.html" class="active">首页</a>
+    <a href="./docs/INSTALLATION.html">安装</a>
+    <a href="./docs/ARCHITECTURE.html">架构</a>
+    <a href="./docs/CLI_REFERENCE.html">CLI</a>
+    <a href="./docs/API_REFERENCE.html">API</a>
+    <a href="./docs/GIT_ANCHORS.html">Git 锚点</a>
+    <a href="./docs/SECURITY.html">安全</a>
+    <a href="https://github.com/BR-get/jvc">GitHub</a>
+  </nav></div>
+  <main class="doc-main">
+    <section class="doc-hero">
+      <h1>JVAV Comments</h1>
+      <p>本地优先、仓库级的 JVAV 结构化评论系统。权威数据保存在 <code>.jvav-comments/</code>，SQLite 只做可重建索引。</p>
+      <p class="meta">页面版本：<code>jvc-site-v3-20261214</code></p>
+    </section>
+    <section class="doc-card note">
+      <h2>本地 WebUI</h2>
+      <p>在仓库中执行 <code>jvc web</code>，会打开独立窗口并打印本机地址，例如 <code>http://127.0.0.1:4143/</code>。页面支持浏览、搜索、新增、编辑、软删除评论，并查看 PENDING 锚点。</p>
+      <p class="meta">关闭那个独立窗口即可停止服务喵。</p>
+    </section>
+    <section class="doc-card">
+      <h2>快速开始</h2>
+      <pre>git clone https://github.com/BR-get/jvc.git
 cd jvc
-.\bin\jvc.cmd init
-.\bin\jvc.cmd add --file README.md --message "这里需要补充说明" --author tester
-.\bin\jvc.cmd list</pre>
-  </section>
-  <section>
-    <h2>中文文档</h2>
-    <ul>
-      <li><a href="./README.md">项目概览</a></li>
-      <li><a href="./docs/INSTALLATION.html">安装指南</a></li>
-      <li><a href="./docs/ARCHITECTURE.html">架构说明</a></li>
-      <li><a href="./docs/STORAGE_FORMAT.html">存储格式</a></li>
-      <li><a href="./docs/CLI_REFERENCE.html">CLI 参考</a></li>
-      <li><a href="./docs/API_REFERENCE.html">Agent API 参考</a></li>
-      <li><a href="./docs/GIT_ANCHORS.html">Git 锚点</a></li>
-      <li><a href="./docs/SECURITY.html">安全边界</a></li>
-      <li><a href="./docs/DESIGN_SYSTEM.html">设计规范</a></li>
-    </ul>
-  </section>
-</main>
+jvc init
+jvc add --file README.md --message "这里需要补充说明" --author tester
+jvc list</pre>
+    </section>
+    <section class="doc-card">
+      <h2>中文文档</h2>
+      <table>
+        <tr><th>文档</th><th>说明</th></tr>
+        <tr><td><a href="./docs/INSTALLATION.html">安装指南</a></td><td>安装 JVAV 27.7 与 JVC</td></tr>
+        <tr><td><a href="./docs/ARCHITECTURE.html">架构说明</a></td><td>数据层、索引层、接口层</td></tr>
+        <tr><td><a href="./docs/STORAGE_FORMAT.html">存储格式</a></td><td>JSON 权威数据与软删除</td></tr>
+        <tr><td><a href="./docs/CLI_REFERENCE.html">CLI 参考</a></td><td>14 个命令与参数</td></tr>
+        <tr><td><a href="./docs/API_REFERENCE.html">Agent API</a></td><td>结构化接口</td></tr>
+        <tr><td><a href="./docs/GIT_ANCHORS.html">Git 锚点</a></td><td>迁移、歧义与人工确认</td></tr>
+        <tr><td><a href="./docs/DESIGN_SYSTEM.html">设计规范</a></td><td>统一文档与站点风格</td></tr>
+      </table>
+    </section>
+  </main>
 </body>
 </html>
