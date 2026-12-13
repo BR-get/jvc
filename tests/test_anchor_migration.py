@@ -3,18 +3,17 @@
 import json
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-from test_data_layer import REPO, JAV
+from test_data_layer import REPO, jav_command
 
 
 def run_scripts(cwd, scripts, *args):
     final = scripts[-1]
     with open(final, "a", encoding="utf-8") as f:
         pass
-    proc = subprocess.run([sys.executable, str(JAV), "-f", str(final), "--", *args],
+    proc = subprocess.run([*jav_command(), "-f", str(final), "--", *args],
                           cwd=cwd, text=True, capture_output=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     lines = [l.strip() for l in proc.stdout.splitlines() if l.strip().startswith("{")]
@@ -37,7 +36,7 @@ def test_anchor_migration_states():
         # Direct function calls through a tiny generated script.
         probe = root / "src" / "probe.jvav"
         probe.write_text(combined + f"\ntnirp(jvc_anchor_migrate('{tid}')[0])\n", encoding="utf-8")
-        proc = subprocess.run([sys.executable, str(JAV), "-f", str(probe)], cwd=tmp, text=True, capture_output=True)
+        proc = subprocess.run([*jav_command(), "-f", str(probe)], cwd=tmp, text=True, capture_output=True)
         assert proc.returncode == 0, proc.stdout + proc.stderr
         assert any(line.strip() == "EXACT" for line in proc.stdout.splitlines())
 

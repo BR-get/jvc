@@ -3,15 +3,14 @@
 import json
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-from test_data_layer import REPO, JAV
+from test_data_layer import REPO, jav_command
 
 
 def run_jav_script(cwd, script, *args):
-    proc = subprocess.run([sys.executable, str(JAV), "-f", str(script), "--", *args],
+    proc = subprocess.run([*jav_command(), "-f", str(script), "--", *args],
                           cwd=cwd, text=True, capture_output=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     lines = [l.strip() for l in proc.stdout.splitlines() if l.strip().startswith("{")]

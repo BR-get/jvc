@@ -21,12 +21,17 @@ _candidates.extend([_CI_JAV, Path("src/jvav.py"), Path("../jvav/src/jvav.py")])
 JAV = next((p for p in _candidates if p.is_file()), None)
 if JAV is None:
     raise RuntimeError("JVAV runtime not found; set JVAV_PY or install jvav")
-if JAV.name.lower() != "jvav.py":
-    JAV = JAV  # installed executable is used directly by subprocess calls
+
+
+def jav_command():
+    """Return the argv prefix for a JVAV source file or a frozen executable."""
+    if JAV.suffix.lower() == ".py":
+        return [sys.executable, str(JAV)]
+    return [str(JAV)]
 
 
 def run_jav(cwd, script):
-    proc = subprocess.run([sys.executable, str(JAV), "-f", str(script)],
+    proc = subprocess.run([*jav_command(), "-f", str(script)],
                           cwd=cwd, text=True, capture_output=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     return proc.stdout

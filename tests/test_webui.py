@@ -3,23 +3,23 @@
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.request
 from pathlib import Path
 
+from test_data_layer import jav_command
+
 REPO = Path(__file__).resolve().parent.parent
-JAV = Path(__import__("test_data_layer").JAV)
 
 
 def test_webui_serves_api_and_page():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         out_path = Path(tmp) / "web.out"
         err_path = Path(tmp) / "web.err"
         with out_path.open("wb") as out, err_path.open("wb") as err:
             proc = subprocess.Popen(
-                [sys.executable, str(JAV), "-f", str(REPO / "src" / "jvc_web.jvav"),
+                [*jav_command(), "-f", str(REPO / "src" / "jvc_web.jvav"),
                  "--", "--host", "127.0.0.1", "--port", "0"],
                 cwd=REPO, stdout=out, stderr=err,
             )
