@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>故障排查 - JVC</title><link rel="stylesheet" href="./_assets/docs.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>故障排查 - JVC</title><link rel="stylesheet" href="./_assets/docs-v4.css"></head>
 <body><div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./GIT_ANCHORS.html">Git 锚点</a><a href="./SECURITY.html">安全</a></nav></div><main class="doc-main"><section class="doc-hero"><h1>故障排查</h1><p>JVC 中文文档。首页提供一键安装，安装后在任意 Git 仓库使用 <code>jvc</code> 命令。</p></section><section class="doc-card"><h2>找不到 JVAV 运行时</h2>
 <p>设置 <code>JVAV_PY</code> 指向 <code>jvav.py</code>，或把安装后的 <code>jvav</code> 加入 PATH。jvc 测试也会查找相邻的 <code>jvav</code> 仓库喵。</p>
 <h2>Windows 上 SQLite 被占用</h2>
@@ -11,3 +11,4 @@
 <p>当前搜索是基础子串匹配，后续会增强为 SQLite 全文查询喵。</p>
 <h2>锚点迁移后位置不对</h2>
 <p>请检查 <code>jvc anchors</code> 是否有 PENDING 记录，并用 <code>jvc confirm</code> 手工确认。不要直接改写原始锚点喵。喵喵喵</p></section></main></body></html>
+

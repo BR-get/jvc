@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>存储格式 - JVC</title><link rel="stylesheet" href="./_assets/docs.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>存储格式 - JVC</title><link rel="stylesheet" href="./_assets/docs-v4.css"></head>
 <body><div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./GIT_ANCHORS.html">Git 锚点</a><a href="./SECURITY.html">安全</a></nav></div><main class="doc-main"><section class="doc-hero"><h1>存储格式</h1><p>JVC 中文文档。首页提供一键安装，安装后在任意 Git 仓库使用 <code>jvc</code> 命令。</p></section><section class="doc-card"><p>权威数据使用 UTF-8 JSON 文件喵。</p>
 <p>Thread 字段：<code>id</code>、<code>target</code>、<code>status</code>、<code>created_at</code>、<code>updated_at</code>、<code>deleted_at</code>。</p>
 <p>Comment 字段：<code>id</code>、<code>thread_id</code>、<code>reply_to</code>、<code>author</code>、<code>content</code>、<code>status</code>、<code>labels</code>、<code>created_at</code>、<code>updated_at</code>、<code>deleted_at</code>。</p>
 <p>删除采用 <code>deleted_at</code> 软删除，不删除文件。Thread 的删除会级联软删除其 Comment，恢复时按实体单独恢复。Thread 和 Comment 的 <code>status</code> 相互独立，支持 <code>open</code> 和 <code>resolved</code>。</p>
 <p>目标类型：<code>repository</code>、<code>directory</code>、<code>file</code>、<code>line</code>、<code>range</code>。行和区间目标包含锚点：commit、blob、起止行、选中文本、前后文和状态喵。喵喵喵</p></section></main></body></html>
+

@@ -45,7 +45,7 @@ def test_pages_use_unified_style():
 def test_homepage_is_install_first():
     text = (REPO / "index.html").read_text(encoding="utf-8")
     assert "irm https://jvc.jvav-with-u.top/install.ps1 | iex" in text
-    assert "jvc-site-v3-20261214" in text
+    assert "jvc-site-v4-light-20261214" in text
     assert "clone https://github.com/BR-get/jvc.git" not in text
 
 

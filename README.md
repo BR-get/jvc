@@ -41,7 +41,6 @@ WebUI 在当前终端前台运行并打印本机地址，按 `Ctrl+C` 退出，�
 - [身份](docs/IDENTITY.html)
 - [安全边界](docs/SECURITY.html)
 - [故障排查](docs/TROUBLESHOOTING.html)
-- [设计规范](docs/DESIGN_SYSTEM.html)
 
 站点：`https://jvc.jvav-with-u.top`
 

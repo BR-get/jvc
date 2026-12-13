@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>安全边界 - JVC</title><link rel="stylesheet" href="./_assets/docs.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>安全边界 - JVC</title><link rel="stylesheet" href="./_assets/docs-v4.css"></head>
 <body><div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./GIT_ANCHORS.html">Git 锚点</a><a href="./SECURITY.html">安全</a></nav></div><main class="doc-main"><section class="doc-hero"><h1>安全边界</h1><p>JVC 中文文档。首页提供一键安装，安装后在任意 Git 仓库使用 <code>jvc</code> 命令。</p></section><section class="doc-card"><p>JVAV 解释器提供 AST 校验和可选标准库沙箱，同时提供 <code>eval</code>、<code>exec</code>、系统命令和网络能力喵。</p>
 <p>因此：</p>
 <ul><li>jvc 适合处理你信任的仓库和经过审查的脚本。</li><li>不要把 JVAV 当作可安全运行任意不可信代码的操作系统级隔离沙箱。</li><li>不可信仓库请在容器、虚拟机或一次性环境中运行 jvc。</li><li>JVAV 标准库的 <code>security</code> 包可限制路径、命令和网络，属于语言层辅助控制。</li><li>jvc 的作者字段用于归属记录，不代表身份认证喵。喵喵喵</li></ul></section></main></body></html>
+

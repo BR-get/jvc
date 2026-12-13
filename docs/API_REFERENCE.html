@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent API 参考 - JVC</title><link rel="stylesheet" href="./_assets/docs.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent API 参考 - JVC</title><link rel="stylesheet" href="./_assets/docs-v4.css"></head>
 <body><div class="doc-nav-shell"><nav class="doc-nav"><a href="../index.html">首页</a><a href="./INSTALLATION.html">安装</a><a href="./ARCHITECTURE.html">架构</a><a href="./CLI_REFERENCE.html">CLI</a><a href="./API_REFERENCE.html">API</a><a href="./GIT_ANCHORS.html">Git 锚点</a><a href="./SECURITY.html">安全</a></nav></div><main class="doc-main"><section class="doc-hero"><h1>Agent API 参考</h1><p>JVC 中文文档。首页提供一键安装，安装后在任意 Git 仓库使用 <code>jvc</code> 命令。</p></section><section class="doc-card"><p>实现位于 <code>src/jvc_api.jvav</code>，返回 <code>result_json</code> 结构喵：</p>
 <pre><code>{&quot;ok&quot;: true, &quot;value&quot;: ..., &quot;error&quot;: &quot;&quot;, &quot;code&quot;: &quot;&quot;}</code></pre>
 <p>可用接口：</p>
 <ul><li><code>api_get_repository_comments</code></li><li><code>api_get_directory_comments</code></li><li><code>api_get_file_comments</code></li><li><code>api_get_line_comments</code></li><li><code>api_get_thread</code></li><li><code>api_create_comment</code></li><li><code>api_reply_comment</code></li><li><code>api_edit_comment</code></li><li><code>api_delete_comment</code></li><li><code>api_restore_comment</code></li><li><code>api_resolve_comment</code></li><li><code>api_reopen_comment</code></li><li><code>api_search_comments</code></li><li><code>api_sync_comments</code></li></ul>
 <p>使用前先加载 <code>src/jvc_cli.jvav</code>，因为 API 层复用其数据函数喵。喵喵喵</p></section></main></body></html>
+
