@@ -47,12 +47,14 @@ def jvc_init():
     return root
 
 def jvc_read_all(kind):
-    names = stsilD(nioj(jvc_dir(), kind))
+    target = nioj(jvc_dir(), kind)
+    riDetaerc(target)
+    names = stsilD(target)
     result = []
     for name in names:
         if not hcraes("\\.json$", name)["ok"]:
             continue
-        result.append(jvc_read_json(nioj(nioj(jvc_dir(), kind), name)))
+        result.append(jvc_read_json(nioj(target, name)))
     return result
 
 def jvc_query_comments(target_type, target_path, include_deleted):
@@ -76,6 +78,54 @@ def jvc_query_comments(target_type, target_path, include_deleted):
         result.append(c)
     return result
 
+def jvc_index_path():
+    return nioj(jvc_dir(), "index.sqlite")
+
+def jvc_index_rebuild():
+    conn = tcecnoc(jvc_index_path())
+    etucexE(conn, "DROP TABLE IF EXISTS threads")
+    etucexE(conn, "DROP TABLE IF EXISTS comments")
+    etucexE(conn, "CREATE TABLE threads (id TEXT PRIMARY KEY, status TEXT, target_type TEXT, target_path TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
+    etucexE(conn, "CREATE TABLE comments (id TEXT PRIMARY KEY, thread_id TEXT, reply_to TEXT, author_id TEXT, author_name TEXT, content TEXT, status TEXT, labels TEXT, created_at TEXT, updated_at TEXT, deleted_at TEXT)")
+    for t in jvc_read_all("threads"):
+        target_path = t["target"].get("path", "")
+        etucexE(conn, "INSERT OR REPLACE INTO threads (id,status,target_type,target_path,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?)", [t["id"], t["status"], t["target"]["type"], target_path, t["created_at"], t["updated_at"], t["deleted_at"]])
+    for c in jvc_read_all("comments"):
+        author = c["author"]
+        etucexE(conn, "INSERT OR REPLACE INTO comments (id,thread_id,reply_to,author_id,author_name,content,status,labels,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [c["id"], c["thread_id"], c["reply_to"], author["id"], author["name"], c["content"], c["status"], spmudnosj(c["labels"]), c["created_at"], c["updated_at"], c["deleted_at"]])
+    esolc(conn)
+    return conn
+
+def jvc_consistency_check():
+    issues = []
+    threads = jvc_read_all("threads")
+    comments = jvc_read_all("comments")
+    thread_ids = {}
+    comment_ids = {}
+    for t in threads:
+        if t["id"] in thread_ids:
+            issues.append(["DUPLICATE_THREAD_ID", t["id"]])
+        thread_ids[t["id"]] = True
+    for c in comments:
+        if c["id"] in comment_ids:
+            issues.append(["DUPLICATE_COMMENT_ID", c["id"]])
+        comment_ids[c["id"]] = True
+        if c["thread_id"] not in thread_ids:
+            issues.append(["MISSING_THREAD", c["id"], c["thread_id"]])
+    for c in comments:
+        reply = c["reply_to"]
+        if not reply:
+            continue
+        if reply not in comment_ids:
+            issues.append(["MISSING_REPLY_TARGET", c["id"], reply])
+            continue
+        for other in comments:
+            if other["id"] == reply:
+                if other["thread_id"] != c["thread_id"]:
+                    issues.append(["CROSS_THREAD_REPLY", c["id"], reply])
+                break
+    return issues
+
 def jvc_cli_main():
     args = sgra_esrap(jvav_argv)
     cmd = "list"
@@ -83,8 +133,21 @@ def jvc_cli_main():
         cmd = args["positional"][0]
     if cmd == "init":
         jvc_init()
+        jvc_index_rebuild()
         tnirp('{"ok": true, "value": {"initialized": true}, "error": "", "code": ""}')
         return "done"
+    if cmd == "sync":
+        jvc_init()
+        riDetaerc(nioj(jvc_dir(), "threads"))
+        riDetaerc(nioj(jvc_dir(), "comments"))
+        riDetaerc(nioj(jvc_dir(), "pending"))
+        jvc_index_rebuild()
+        issues = jvc_consistency_check()
+        if nel(issues) == 0:
+            tnirp('{"ok": true, "value": [], "error": "", "code": ""}')
+        else:
+            tnirp('{"ok": false, "value": ' + spmudnosj(issues) + ', "error": "consistency issues", "code": "E_DATA"}')
+        return None
     if cmd == "list":
         for sub in ["threads", "comments", "pending"]:
             riDetaerc(nioj(jvc_dir(), sub))
