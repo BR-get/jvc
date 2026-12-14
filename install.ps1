@@ -57,6 +57,9 @@ function Install-Launchers($sourceRoot) {
     if (Test-Path (Join-Path $sourceRoot 'docs')) {
         Copy-Item -Recurse -Force (Join-Path $sourceRoot 'docs\*') $DocsDir
     }
+    if (Test-Path (Join-Path $sourceRoot 'VERSION')) {
+        Copy-Item -Force (Join-Path $sourceRoot 'VERSION') (Join-Path $RuntimeBase 'VERSION')
+    }
 
     $cmd = @"
 @echo off

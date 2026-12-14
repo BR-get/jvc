@@ -33,6 +33,8 @@ def test_anchor_migration_states():
 
         out = run_scripts(tmp, [combined_path], "add", "--line", "sample.txt:2", "--message", "anchor")
         tid = out["value"]["thread_id"]
+        created = json.loads((root / ".jvav-comments" / "threads" / f"{tid}.json").read_text(encoding="utf-8"))
+        assert created["target"]["path"] == "sample.txt"
         # Direct function calls through a tiny generated script.
         probe = root / "src" / "probe.jvav"
         probe.write_text(combined + f"\ntnirp(jvc_anchor_migrate('{tid}')[0])\n", encoding="utf-8")

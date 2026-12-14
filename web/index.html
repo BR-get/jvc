@@ -163,8 +163,19 @@
 <script src="./vendor/codemirror/mode/sql/sql.js"></script>
 <script src="./vendor/codemirror/mode/jvav/jvav.js"></script>
 <script>
+let webToken = sessionStorage.getItem('jvc.token') || '';
 const api = async (path, options = {}) => {
-  const response = await fetch(path, options);
+  const headers = new Headers(options.headers || {});
+  if (webToken) headers.set('X-JVC-Token', webToken);
+  const response = await fetch(path, { ...options, headers });
+  if (response.status === 401) {
+    const entered = window.prompt('这个 JVAV WebUI 需要访问 token：');
+    if (entered) {
+      webToken = entered;
+      sessionStorage.setItem('jvc.token', entered);
+      return api(path, options);
+    }
+  }
   let data = null;
   try { data = await response.json(); } catch (e) { data = { ok: false, error: '服务器返回了无效 JSON' }; }
   if (!response.ok || data.ok === false) throw new Error(data.error || data.message || ('HTTP ' + response.status));
@@ -414,15 +425,15 @@ function threadCard(pair) {
   el.querySelector('.collapse-toggle').onclick = () => { const body = el.querySelector('.thread-comments'); body.style.display = body.style.display === 'none' ? '' : 'none'; };
   el.querySelector('.status-toggle').onclick = async () => {
     try {
-      await api(`/api/comment/${encodeURIComponent(pair.comments[0]?.id || '')}/${thread.status === 'resolved' ? 'reopen' : 'resolve'}`, { method: 'POST' });
+      await api(`/api/thread/${encodeURIComponent(thread.id)}/${thread.status === 'resolved' ? 'reopen' : 'resolve'}`, { method: 'POST' });
       await refreshThreads();
-    } catch (error) { setStatus('更新状态失败: ' + error.message, true); }
+    } catch (error) { setStatus('更新 Thread 状态失败: ' + error.message, true); }
   };
   el.querySelector('.submit-reply').onclick = async () => {
     const content = textarea.value.trim();
     if (!content) return;
     try {
-      await api('/api/comment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ thread_id: thread.id, content, author: localStorage.getItem('jvc.author') || 'web-user' }) });
+      await api('/api/comment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ thread_id: thread.id, reply_to: pair.comments[0]?.id || null, content, author: localStorage.getItem('jvc.author') || 'web-user' }) });
       await refreshThreads();
     } catch (error) { setStatus('回复失败: ' + error.message, true); }
   };

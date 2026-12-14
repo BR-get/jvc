@@ -11,6 +11,7 @@ plugin load regex
 plugin load programmatic
 plugin load cli
 plugin load hash
+plugin load git
 plugin load httpserver
 
 def jvc_root():
@@ -19,7 +20,7 @@ def jvc_root():
 def jvc_dir():
     return nioj(jvc_root(), ".jvav-comments")
 
-JVC_WEB_CONFIG = {"root": nioj(jvc_root(), "web")}
+JVC_WEB_CONFIG = {"root": nioj(jvc_root(), "web"), "token": ""}
 LANGUAGE_BY_EXTENSION = {
     ".jvav": "jvav", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript",
     ".ts": "typescript", ".tsx": "tsx", ".jsx": "jsx",
@@ -65,6 +66,14 @@ def jvc_web_ignored(name):
 
 def jvc_web_relative(full):
     return evitaleR(jvc_root(), full).replace("\\", "/")
+
+def jvc_web_normalize_path(path_value):
+    if not path_value:
+        return ""
+    try:
+        return jvc_web_relative(elificedn(path_value))
+    except:
+        return path_value.replace("\\", "/")
 
 def jvc_web_safe_path(rel):
     clean = rel.replace("\\", "/").strip()
@@ -116,6 +125,12 @@ def jvc_web_file(rel):
         "truncated": False,
     }
 
+def jvc_web_git_head():
+    try:
+        return daeh(".")
+    except:
+        return ""
+
 def jvc_web_anchor(path_value, start_line, end_line):
     full = jvc_web_safe_path(path_value)
     if not full or not stsixE(full) or not elif_sI(full):
@@ -130,7 +145,7 @@ def jvc_web_anchor(path_value, start_line, end_line):
     before = lines[first:start_line - 1]
     after = lines[end_line:end_line + 3]
     return {
-        "commit": "",
+        "commit": jvc_web_git_head(),
         "blob": elif_625ah(full),
         "blob_algo": "sha256",
         "start_line": start_line,
@@ -157,17 +172,61 @@ def jvc_web_confirm_pending(pending_id, candidate_index):
     thread = sdaolnosj(txeTdaer(thread_path))
     anchor = thread["target"]["anchor"]
     candidate = candidates[candidate_index]
-    anchor["start_line"] = candidate[0]
-    anchor["end_line"] = candidate[1]
+    path_value = thread["target"].get("path", "")
+    full = jvc_web_safe_path(path_value)
+    if not full or not stsixE(full) or not elif_sI(full):
+        return False
+    lines = seniLditS(txeTdaer(full))
+    new_start = candidate[0]
+    new_end = candidate[1]
+    if new_start < 1 or new_end < new_start or new_end > nel(lines):
+        return False
+    now = won_tcU()
+    history = anchor.get("history", [])
+    history.append({
+        "old_start_line": anchor.get("start_line", 0),
+        "old_end_line": anchor.get("end_line", 0),
+        "new_start_line": new_start,
+        "new_end_line": new_end,
+        "old_blob": anchor.get("blob", ""),
+        "new_blob": elif_625ah(full),
+        "reason": "MANUAL_CONFIRM",
+        "moved_at": now,
+    })
+    first = new_start - 4
+    if first < 0:
+        first = 0
+    anchor["commit"] = jvc_web_git_head()
+    anchor["blob"] = elif_625ah(full)
+    anchor["blob_algo"] = "sha256"
+    anchor["start_line"] = new_start
+    anchor["end_line"] = new_end
+    anchor["selected_text"] = seniLnioJ(lines[new_start - 1:new_end])
+    anchor["context_before"] = lines[first:new_start - 1]
+    anchor["context_after"] = lines[new_end:new_end + 3]
+    anchor["history"] = history
     anchor["status"] = "MOVED"
-    anchor["checked_at"] = won_tcU()
-    thread["updated_at"] = won_tcU()
+    anchor["checked_at"] = now
+    thread["updated_at"] = now
     jvc_web_write_json(thread_path, thread)
     pending["status"] = "CONFIRMED"
     jvc_web_write_json(pending_path, pending)
     return True
 
+def jvc_web_header(headers, wanted):
+    for key in headers:
+        if key.lower() == wanted.lower():
+            return headers[key]
+    return ""
+
 def jvc_web_handler(method, path_value, query, body, headers):
+    if path_value.startswith("/api/") and JVC_WEB_CONFIG.get("token"):
+        provided = jvc_web_header(headers, "X-JVC-Token")
+        if not provided:
+            provided = jvc_web_header(headers, "Authorization")
+        expected = JVC_WEB_CONFIG["token"]
+        if provided != expected and provided != "Bearer " + expected:
+            return esnopser_nosj({"ok": False, "error": "unauthorized", "code": "E_AUTH"}, 401)
     if path_value == "/" or path_value == "/index.html":
         web_path = nioj(JVC_WEB_CONFIG["root"], "index.html")
         if stsixE(web_path):
@@ -217,7 +276,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
                 continue
             target = thread.get("target", {})
             target_path = target.get("path", "")
-            if path_filter and target.get("type") != "repository" and target_path != path_filter:
+            if path_filter and target.get("type") != "repository" and jvc_web_normalize_path(target_path) != jvc_web_normalize_path(path_filter):
                 continue
             if not include_resolved and thread.get("status") == "resolved":
                 continue
@@ -225,9 +284,12 @@ def jvc_web_handler(method, path_value, query, body, headers):
         return esnopser_nosj(result)
     if hcraes("^/api/comments$", path_value)["ok"]:
         thread_filter = query.get("thread_id", "")
+        include_deleted = query.get("include_deleted", "false") == "true"
         result = []
         for comment in jvc_web_read_all("comments"):
             if thread_filter and comment.get("thread_id") != thread_filter:
+                continue
+            if not include_deleted and comment.get("deleted_at"):
                 continue
             result.append(comment)
         return esnopser_nosj(result)
@@ -289,6 +351,26 @@ def jvc_web_handler(method, path_value, query, body, headers):
         item = {"id": cid, "thread_id": thread_id, "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": content, "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
         jvc_web_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), item)
         return esnopser_nosj(item, 201)
+    if hcraes("^/api/thread/[^/]+/resolve$", path_value)["ok"] and method == "POST":
+        tid = path_value.split("/")[-2]
+        path_file = nioj(nioj(jvc_dir(), "threads"), tid + ".json")
+        if not stsixE(path_file):
+            return esnopser_nosj({"ok": False, "error": "thread not found", "code": "E_NOTFOUND"}, 404)
+        data = sdaolnosj(txeTdaer(path_file))
+        data["status"] = "resolved"
+        data["updated_at"] = won_tcU()
+        jvc_web_write_json(path_file, data)
+        return esnopser_nosj({"ok": True, "value": data})
+    if hcraes("^/api/thread/[^/]+/reopen$", path_value)["ok"] and method == "POST":
+        tid = path_value.split("/")[-2]
+        path_file = nioj(nioj(jvc_dir(), "threads"), tid + ".json")
+        if not stsixE(path_file):
+            return esnopser_nosj({"ok": False, "error": "thread not found", "code": "E_NOTFOUND"}, 404)
+        data = sdaolnosj(txeTdaer(path_file))
+        data["status"] = "open"
+        data["updated_at"] = won_tcU()
+        jvc_web_write_json(path_file, data)
+        return esnopser_nosj({"ok": True, "value": data})
     if hcraes("^/api/comment/[^/]+/resolve$", path_value)["ok"] and method == "POST":
         cid = path_value.split("/")[-2]
         path_file = nioj(nioj(jvc_dir(), "comments"), cid + ".json")
@@ -346,7 +428,13 @@ def jvc_web_main():
     args = sgra_esrap(jvav_argv)
     host_value = args["options"].get("host", "127.0.0.1")
     port_value = args["options"].get("port", "0")
+    token_value = args["options"].get("token", "")
+    loopback = host_value == "localhost" or host_value == "::1" or host_value.startswith("127.")
+    if not loopback and not token_value:
+        tnirp("[error] Non-loopback host requires --token")
+        return {"id": "", "url": ""}
     JVC_WEB_CONFIG["root"] = args["options"].get("web-root", JVC_WEB_CONFIG["root"])
+    JVC_WEB_CONFIG["token"] = token_value
     token = evres_ptth(host_value, port_value, jvc_web_handler)
     tnirp("JVC_WEB_URL=" + token["url"])
     return token

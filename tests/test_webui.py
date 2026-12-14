@@ -154,17 +154,47 @@ def test_webui_serves_api_and_page():
 
             status, second = post_json(base + "api/comment", {
                 "thread_id": thread_id,
+                "reply_to": comment_id,
                 "author": "tester",
                 "content": "second comment",
             })
             assert status == 201, second
             assert second.get("id")
+            assert second.get("reply_to") == comment_id
             status, resolved = post_json(base + f"api/comment/{second['id']}/resolve", {})
             assert status == 200, resolved
             assert resolved["value"]["status"] == "resolved"
             status, reopened = post_json(base + f"api/comment/{second['id']}/reopen", {})
             assert status == 200, reopened
             assert reopened["value"]["status"] == "open"
+
+            with urllib.request.urlopen(
+                urllib.request.Request(
+                    base + f"api/comment/{second['id']}",
+                    method="DELETE",
+                ),
+                timeout=5,
+            ) as response:
+                assert response.status == 200
+            with urllib.request.urlopen(base + f"api/comments?thread_id={thread_id}", timeout=5) as response:
+                visible = json.loads(response.read().decode("utf-8"))
+            assert all(item["id"] != second["id"] for item in visible)
+            with urllib.request.urlopen(
+                base + f"api/comments?thread_id={thread_id}&include_deleted=true",
+                timeout=5,
+            ) as response:
+                everything = json.loads(response.read().decode("utf-8"))
+            assert any(item["id"] == second["id"] for item in everything)
+
+            status, thread_resolved = post_json(base + f"api/thread/{thread_id}/resolve", {})
+            assert status == 200, thread_resolved
+            assert thread_resolved["value"]["status"] == "resolved"
+            with urllib.request.urlopen(base + "api/threads", timeout=5) as response:
+                thread_list = json.loads(response.read().decode("utf-8"))
+            assert next(item for item in thread_list if item["id"] == thread_id)["status"] == "resolved"
+            status, thread_reopened = post_json(base + f"api/thread/{thread_id}/reopen", {})
+            assert status == 200, thread_reopened
+            assert thread_reopened["value"]["status"] == "open"
 
             status, missing = post_json(base + "api/comment", {
                 "thread_id": "thread-missing",
@@ -211,8 +241,14 @@ def test_webui_serves_api_and_page():
             assert status == 200, confirmed
             assert confirmed.get("value", {}).get("confirmed") is True
             thread_data = json.loads((root / ".jvav-comments" / "threads" / f"{line_thread_id}.json").read_text(encoding="utf-8"))
-            assert thread_data["target"]["anchor"]["status"] == "MOVED"
-            assert thread_data["target"]["anchor"]["start_line"] == 2
+            anchor = thread_data["target"]["anchor"]
+            assert anchor["status"] == "MOVED"
+            assert anchor["start_line"] == 2
+            assert "world" in anchor["selected_text"]
+            assert anchor["context_before"]
+            assert anchor["blob"]
+            assert anchor["blob_algo"] == "sha256"
+            assert anchor["history"] and anchor["history"][0]["reason"] == "MANUAL_CONFIRM"
 
             status, missing_anchor = post_json(base + "api/anchors/confirm", {
                 "pending_id": "pending-missing",

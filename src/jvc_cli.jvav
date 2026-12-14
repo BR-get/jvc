@@ -66,6 +66,21 @@ def jvc_read_all(kind):
         result.append(jvc_read_json(nioj(target, name)))
     return result
 
+def jvc_repo_relative(path_value):
+    if not path_value:
+        return ""
+    full = elificedn(path_value)
+    try:
+        return evitaleR(jvc_root(), full).replace("\\", "/")
+    except:
+        return path_value.replace("\\", "/")
+
+def jvc_version():
+    try:
+        return txeTdaer(nioj(jvc_root(), "VERSION")).strip()
+    except:
+        return "27.9"
+
 def jvc_new_id(prefix):
     return prefix + "-" + diu4()
 
@@ -84,9 +99,10 @@ def jvc_author(override_id, override_name):
     repo_identity = cfg.get("identity", global_identity)
     aid = repo_identity.get("id", global_identity["id"])
     aname = repo_identity.get("name", global_identity["name"])
+    if override_name:
+        aname = override_name
     if override_id:
         aid = override_id
-        aname = override_name
     return [aid, aname]
 
 def jvc_create_thread(kind, path_value, start_line, end_line, selected_text):
@@ -97,7 +113,7 @@ def jvc_create_thread(kind, path_value, start_line, end_line, selected_text):
     if kind == "repository":
         target = {"type": "repository"}
     else:
-        target["path"] = elificedn(path_value)
+        target["path"] = jvc_repo_relative(path_value)
     if kind == "line" or kind == "range":
         if not selected_text and stsixE(path_value):
             lines = seniLditS(txeTdaer(path_value))
@@ -136,8 +152,16 @@ def jvc_soft_delete(kind, entity_id):
     data = jvc_find(kind, entity_id)
     if not data:
         return False
-    data["deleted_at"] = jvc_now()
-    return jvc_save(kind, entity_id, data)
+    now = jvc_now()
+    data["deleted_at"] = now
+    jvc_save(kind, entity_id, data)
+    if kind == "thread":
+        for comment in jvc_read_all("comments"):
+            if comment.get("thread_id") == entity_id and not comment.get("deleted_at"):
+                comment["deleted_at"] = now
+                comment["updated_at"] = now
+                jvc_write_json(nioj(nioj(jvc_dir(), "comments"), comment["id"] + ".json"), comment)
+    return True
 
 def jvc_restore(kind, entity_id):
     data = jvc_find(kind, entity_id)
@@ -169,7 +193,7 @@ def jvc_query_comments(target_type, target_path, include_deleted, author_filter,
             continue
         if target_type and thread["target"]["type"] != target_type:
             continue
-        if target_path and thread["target"].get("path") != target_path:
+        if target_path and jvc_repo_relative(thread["target"].get("path", "")) != jvc_repo_relative(target_path):
             continue
         if author_filter and author_filter not in c["author"]["name"] and author_filter not in c["author"]["id"]:
             continue
@@ -338,7 +362,7 @@ def jvc_context_after(lines, end_line, count):
     return result
 
 def jvc_help():
-    tnirp("JVC 27.7 - JVAV Comments")
+    tnirp("JVC " + jvc_version() + " - JVAV Comments")
     tnirp("")
     tnirp("用法: jvc <command> [options]")
     tnirp("")
@@ -429,7 +453,7 @@ def jvc_cli_main():
     wants_help = "--help" in raw_args or "-h" in raw_args
     wants_version = "--version" in raw_args or "-v" in raw_args
     if wants_version:
-        tnirp("jvc 27.7")
+        tnirp("jvc " + jvc_version())
         return None
     if cmd == "help" or cmd == "--help" or cmd == "-h":
         if nel(args["positional"]) > 1:

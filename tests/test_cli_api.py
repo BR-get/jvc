@@ -70,6 +70,13 @@ def test_cli_help_and_unknown_command():
         assert "用法: jvc" in help_proc.stdout
         assert not (Path(tmp) / ".jvav-comments").exists(), "help must not initialize data"
 
+        version_proc = subprocess.run(
+            [*jav_command(), "-f", str(cli), "--", "--version"],
+            cwd=tmp, text=True, capture_output=True,
+        )
+        assert version_proc.returncode == 0, version_proc.stderr
+        assert "jvc 27.9" in version_proc.stdout
+
         bad_proc = subprocess.run(
             [*jav_command(), "-f", str(cli), "--", "not-a-command"],
             cwd=tmp, text=True, capture_output=True,

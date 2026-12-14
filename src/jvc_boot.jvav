@@ -77,9 +77,10 @@ def jvc_author(override_id, override_name):
     identity = cfg["identity"]
     aid = identity["id"]
     aname = identity["name"]
+    if override_name:
+        aname = override_name
     if override_id:
         aid = override_id
-        aname = override_name
     return [aid, aname]
 
 def jvc_thread_target(kind, path_value, start_line, end_line, selected_text):

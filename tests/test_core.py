@@ -35,10 +35,13 @@ cid = jvc_create_comment(tid, "first", "agent", "Agent", ["BUG"])
 rid = jvc_reply(cid, "reply", "", "")
 jvc_set_resolved("comment", cid, True)
 jvc_soft_delete("thread", tid)
+tnirp("AUTHOR=" + jvc_author("", "Custom Author")[1])
 tnirp(tid)
 tnirp(cid)
 tnirp(rid)
+jvc_restore("thread", tid)
 ''')
+        assert "AUTHOR=Custom Author" in out
         lines = [line.strip() for line in out.splitlines() if line.startswith(("thread-", "comment-"))]
         assert len(lines) == 3
         tid, cid, rid = lines
@@ -46,9 +49,11 @@ tnirp(rid)
         thread = json.loads((root / "threads" / (tid + ".json")).read_text(encoding="utf-8"))
         comment = json.loads((root / "comments" / (cid + ".json")).read_text(encoding="utf-8"))
         reply = json.loads((root / "comments" / (rid + ".json")).read_text(encoding="utf-8"))
-        assert thread["deleted_at"]
+        assert thread["deleted_at"] is None
         assert comment["thread_id"] == tid and comment["status"] == "resolved"
+        assert comment["deleted_at"] is not None
         assert reply["reply_to"] == cid and reply["thread_id"] == tid
+        assert reply["deleted_at"] is not None
 
 
 if __name__ == "__main__":
