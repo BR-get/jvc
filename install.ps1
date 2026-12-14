@@ -62,20 +62,35 @@ if not "%JVC_SRC%"=="" set "JVC_SRC=$RuntimeBase"
 if /i "%~1"=="web" (
   shift
   echo Starting JVAV Comments WebUI. Press Ctrl+C to stop.
-  jvav -f "%JVC_SRC%\src\jvc_web.jvav" -- --host 127.0.0.1 --port 0 %*
+  jvav -f "%JVC_SRC%\src\jvc_web.jvav" -- --host 127.0.0.1 --port 0 --web-root "%JVC_SRC%\web" %*
   exit /b %ERRORLEVEL%
 )
-jvav -f "%JVC_SRC%\src\jvc_cli.jvav" -- %*
+set "JVC_OUT=%TEMP%\jvc-%RANDOM%-%RANDOM%.out"
+jvav -f "%JVC_SRC%\src\jvc_cli.jvav" -- %* > "%JVC_OUT%" 2>&1
+set "JVC_CODE=%ERRORLEVEL%"
+findstr /V /B /L /C:"[plugin] Loaded plugin:" /C:"[plugin] Failed to load plugin:" /C:"JVC_EXIT_CODE=" "%JVC_OUT%"
+for /f "tokens=1,* delims==" %%A in ('findstr /B /L /C:"JVC_EXIT_CODE=" "%JVC_OUT%"') do set "JVC_CODE=%%B"
+del "%JVC_OUT%" >nul 2>nul
+exit /b %JVC_CODE%
 "@
     [IO.File]::WriteAllText((Join-Path $BinDir 'jvc.cmd'), $cmd, [Text.UTF8Encoding]::new($false))
     $sh = @"
 #!/usr/bin/env sh
-JVC_SRC="${JVC_SRC:-$($RuntimeBase -replace '\\','/')}"
-if [ "\$1" = "web" ]; then
+JVC_SRC="`${JVC_SRC:-$($RuntimeBase -replace '\\','/')}"
+if [ "`$1" = "web" ]; then
   shift
-  exec jvav -f "\$JVC_SRC/src/jvc_web.jvav" -- --host 127.0.0.1 --port 0 "\$@"
+  exec jvav -f "`$JVC_SRC/src/jvc_web.jvav" -- --host 127.0.0.1 --port 0 --web-root "`$JVC_SRC/web" "`$@"
 fi
-exec jvav -f "\$JVC_SRC/src/jvc_cli.jvav" -- "\$@"
+JVC_OUT="`$(mktemp "`${TMPDIR:-/tmp}/jvc.XXXXXX")"
+jvav -f "`$JVC_SRC/src/jvc_cli.jvav" -- "`$@" >"`$JVC_OUT" 2>&1
+JVC_CODE=`$?
+grep -v -E '^\[plugin\] (Loaded|Failed to load) plugin:|^JVC_EXIT_CODE=' "`$JVC_OUT"
+JVC_MARKER="`$(grep -E '^JVC_EXIT_CODE=' "`$JVC_OUT" | tail -n 1 | cut -d= -f2)"
+if [ -n "`$JVC_MARKER" ]; then
+  JVC_CODE="`$JVC_MARKER"
+fi
+rm -f "`$JVC_OUT"
+exit "`$JVC_CODE"
 "@
     [IO.File]::WriteAllText((Join-Path $BinDir 'jvc'), $sh, [Text.UTF8Encoding]::new($false))
 }

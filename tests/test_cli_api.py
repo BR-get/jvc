@@ -10,7 +10,7 @@ from test_data_layer import REPO, jav_command
 
 
 def run_jav_script(cwd, script, *args):
-    proc = subprocess.run([*jav_command(), "-f", str(script), "--", *args],
+    proc = subprocess.run([*jav_command(), "-f", str(script), "--", *args, "--json"],
                           cwd=cwd, text=True, capture_output=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     lines = [l.strip() for l in proc.stdout.splitlines() if l.strip().startswith("{")]
@@ -59,8 +59,42 @@ def test_agent_api_entrypoints_exist():
         assert f"def {name}" in text, name
 
 
+def test_cli_help_and_unknown_command():
+    with tempfile.TemporaryDirectory() as tmp:
+        cli = REPO / "src" / "jvc_cli.jvav"
+        help_proc = subprocess.run(
+            [*jav_command(), "-f", str(cli), "--", "--help"],
+            cwd=tmp, text=True, capture_output=True,
+        )
+        assert help_proc.returncode == 0, help_proc.stderr
+        assert "用法: jvc" in help_proc.stdout
+        assert not (Path(tmp) / ".jvav-comments").exists(), "help must not initialize data"
+
+        bad_proc = subprocess.run(
+            [*jav_command(), "-f", str(cli), "--", "not-a-command"],
+            cwd=tmp, text=True, capture_output=True,
+        )
+        assert "unknown command: not-a-command" in bad_proc.stdout
+        assert "JVC_EXIT_CODE=2" in bad_proc.stdout
+        assert not (Path(tmp) / ".jvav-comments").exists(), "unknown command must not initialize data"
+
+        init_proc = subprocess.run(
+            [*jav_command(), "-f", str(cli), "--", "init"],
+            cwd=tmp, text=True, capture_output=True,
+        )
+        assert init_proc.returncode == 0, init_proc.stderr
+        assert "Initialized .jvav-comments/" in init_proc.stdout
+        status_proc = subprocess.run(
+            [*jav_command(), "-f", str(cli), "--", "status"],
+            cwd=tmp, text=True, capture_output=True,
+        )
+        assert status_proc.returncode == 0, status_proc.stderr
+        assert "Threads:" in status_proc.stdout
+
+
 if __name__ == "__main__":
-    tests = [test_cli_full_lifecycle, test_agent_api_entrypoints_exist]
+    tests = [test_cli_full_lifecycle, test_agent_api_entrypoints_exist,
+             test_cli_help_and_unknown_command]
     passed = 0
     for t in tests:
         try:

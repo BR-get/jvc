@@ -8,28 +8,34 @@
     :root { --bg:#f6f7fb; --panel:#ffffff; --panel2:#f9fafc; --line:#dfe3ee; --text:#172033; --muted:#667085; --accent:#6d5df6; --accent-soft:#eeecff; --cyan:#0e7490; --green:#15803d; --red:#dc2626; }
     * { box-sizing:border-box; }
     body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); }
-    header { padding:22px 32px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:20px; background:#ffffff; }
+    header { padding:22px 32px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:20px; background:#ffffff; flex-wrap:wrap; }
     header strong { font-size:20px; letter-spacing:.5px; }
     header span { color:var(--muted); font-size:13px; }
     main { max-width:1180px; margin:28px auto; padding:0 24px; }
-    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 6px 18px rgba(23,32,51,.04); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 6px 18px rgba(23,32,51,.04); margin-bottom:18px; }
     h2 { margin:0 0 14px; font-size:16px; color:#1f2937; }
     input, textarea, button, select { font:inherit; }
     input, textarea, select { width:100%; background:#ffffff; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:6px 0; }
     textarea { min-height:80px; resize:vertical; }
+    label { display:block; color:var(--muted); font-size:12px; margin-top:6px; }
     button { border:0; border-radius:10px; padding:9px 14px; color:white; background:linear-gradient(135deg,var(--accent),#4f46e5); cursor:pointer; }
     button.secondary { background:#e8eaf3; color:#374151; }
     button.danger { background:var(--red); }
-    .row { display:flex; gap:8px; align-items:center; }
+    button:disabled { opacity:.55; cursor:wait; }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .row > input, .row > select { flex:1 1 120px; }
     .list { max-height:420px; overflow:auto; display:grid; gap:10px; }
     .item { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--panel2); }
+    .item.selectable { cursor:pointer; }
+    .item.selectable:hover { border-color:var(--accent); }
     .meta { color:var(--muted); font-size:12px; }
     .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--accent-soft); color:#4c3fd6; font-size:11px; margin-right:6px; }
     .ok { color:var(--green); }
     .error { color:var(--red); }
     pre { white-space:pre-wrap; word-break:break-word; color:#263041; font-size:12px; }
     code { background:var(--accent-soft); color:#4c3fd6; padding:1px 4px; border-radius:5px; }
+    .hint { color:var(--muted); font-size:12px; line-height:1.6; }
     @media (max-width:800px){ .grid{grid-template-columns:1fr} header{flex-direction:column;align-items:flex-start} }
   </style>
 </head>
@@ -41,46 +47,241 @@
 </header>
 <main>
   <section class="grid">
-    <div class="card">
-      <h2>浏览与搜索</h2>
-      <input id="search" placeholder="搜索评论内容…">
-      <button onclick="loadComments()">刷新 / 搜索</button>
-      <div id="comments" class="list"></div>
-    </div>
     <div>
       <div class="card">
+        <h2>Threads</h2>
+        <p class="hint">点击 Thread 可选择并在下方添加评论。</p>
+        <div id="threads" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>浏览与搜索</h2>
+        <input id="search" placeholder="搜索评论内容…" oninput="loadComments()">
+        <div class="row">
+          <select id="thread_filter" onchange="loadComments()">
+            <option value="">全部 Thread</option>
+          </select>
+          <button class="secondary" onclick="loadComments()">刷新 / 搜索</button>
+        </div>
+        <div id="comments" class="list"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>新建 Thread</h2>
+        <label for="target_type">目标类型</label>
+        <select id="target_type" onchange="toggleTargetFields()">
+          <option value="repository">仓库</option>
+          <option value="file">文件</option>
+          <option value="directory">目录</option>
+          <option value="line">行</option>
+          <option value="range">行范围</option>
+        </select>
+        <input id="target_path" placeholder="路径，例如 README.md">
+        <div id="line_fields" class="row" style="display:none">
+          <input id="start_line" type="number" min="1" placeholder="起始行">
+          <input id="end_line" type="number" min="1" placeholder="结束行">
+        </div>
+        <input id="thread_author" placeholder="作者，例如 tester">
+        <textarea id="thread_message" placeholder="第一条评论内容"></textarea>
+        <button onclick="createThread()">创建 Thread 和评论</button>
+      </div>
+
+      <div class="card">
         <h2>新增评论</h2>
-        <input id="thread_id" placeholder="Thread ID">
+        <label for="thread_id">Thread</label>
+        <select id="thread_id" onchange="loadComments()"></select>
         <input id="author" placeholder="作者，例如 tester">
         <textarea id="content" placeholder="评论内容"></textarea>
         <button onclick="createComment()">创建 Comment</button>
       </div>
-      <div class="card" style="margin-top:18px">
+
+      <div class="card">
         <h2>编辑 / 删除</h2>
         <input id="edit_id" placeholder="Comment ID">
         <textarea id="edit_content" placeholder="新内容 / 状态"></textarea>
         <div class="row"><button onclick="editComment()">保存</button><button class="danger" onclick="deleteComment()">软删除</button></div>
       </div>
-      <div class="card" style="margin-top:18px">
+
+      <div class="card">
         <h2>锚点确认</h2>
         <div id="pending"></div>
-        <p class="meta">完整锚点确认建议使用 <code>jvc confirm &lt;id&gt; --index &lt;n&gt;</code>。</p>
+        <p class="hint">完整锚点确认仍可使用 <code>jvc confirm &lt;id&gt; --index &lt;n&gt;</code>。</p>
       </div>
     </div>
   </section>
 </main>
 <script>
-async function api(path, options={}) { const r = await fetch(path, options); return await r.json(); }
+async function api(path, options={}) {
+  const r = await fetch(path, options);
+  let data = null;
+  try { data = await r.json(); } catch (e) { data = {ok:false, error:'服务器返回了无效 JSON'}; }
+  if (!r.ok || data.ok === false) {
+    throw new Error(data.error || data.message || ('HTTP ' + r.status));
+  }
+  return data;
+}
+
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
-async function loadComments(){ const q=encodeURIComponent(document.getElementById('search').value||''); const items=await api('/api/search?q='+q); document.getElementById('comments').innerHTML=items.map(c=>`<div class="item"><div class="meta"><span class="badge">${esc(c.status)}</span>${esc(c.id)} · ${esc(c.author?.name||'')}</div><div>${esc(c.content)}</div><div class="meta">thread: ${esc(c.thread_id)} · ${esc(c.created_at)}</div><div class="row"><button class="secondary" onclick="fillEdit('${esc(c.id)}',${JSON.stringify(c.content)})">填入编辑</button></div></div>`).join('')||'<p class="meta">暂无评论喵。</p>'; }
-function fillEdit(id, content){ document.getElementById('edit_id').value=id; document.getElementById('edit_content').value=content; }
-async function createComment(){ const body={thread_id:document.getElementById('thread_id').value,author:document.getElementById('author').value,content:document.getElementById('content').value}; if(!body.thread_id){alert('请先创建 Thread。');return;} const item=await api('/api/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); document.getElementById('status').textContent=item.id?'已创建 '+item.id:'创建失败'; loadComments(); }
-async function editComment(){ const id=document.getElementById('edit_id').value; await api('/api/comment/'+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:document.getElementById('edit_content').value})}); loadComments(); }
-async function deleteComment(){ const id=document.getElementById('edit_id').value; await api('/api/comment/'+encodeURIComponent(id),{method:'DELETE'}); loadComments(); }
-async function loadPending(){ const items=await api('/api/pending'); document.getElementById('pending').innerHTML=items.map(p=>`<div class="item"><span class="badge">PENDING</span>${esc(p.id)}<br><span class="meta">${esc(p.thread_id)}</span></div>`).join('')||'<p class="meta">没有待确认锚点喵。</p>'; }
-async function boot(){ try{ await api('/api/threads'); document.getElementById('status').textContent='已连接'; document.getElementById('status').className='ok'; }catch(e){ document.getElementById('status').textContent='连接失败'; document.getElementById('status').className='error'; } await loadComments(); await loadPending(); }
-boot(); setInterval(loadPending,10000);
+
+function setStatus(text, isError=false){
+  const el = document.getElementById('status');
+  el.textContent = text;
+  el.className = isError ? 'error' : 'ok';
+}
+
+function targetLabel(thread){
+  const target = thread.target || {};
+  if (!target.type || target.type === 'repository') return '仓库';
+  if (target.anchor) return target.type + ' ' + (target.path || '') + ':' + target.anchor.start_line + '-' + target.anchor.end_line;
+  return target.type + ' ' + (target.path || '');
+}
+
+async function loadThreads(){
+  const items = await api('/api/threads');
+  const list = document.getElementById('threads');
+  list.innerHTML = items.map(t => `
+    <div class="item selectable" onclick="selectThread('${esc(t.id)}')">
+      <div class="meta"><span class="badge">${esc(t.status)}</span>${esc(t.id)}</div>
+      <div>${esc(targetLabel(t))}</div>
+      <div class="meta">${esc(t.created_at)}</div>
+    </div>`).join('') || '<p class="meta">还没有 Thread，请先在右侧新建。</p>';
+
+  const current = document.getElementById('thread_id').value;
+  const filter = document.getElementById('thread_filter').value;
+  const options = '<option value="">全部 Thread</option>' + items.map(t =>
+    `<option value="${esc(t.id)}">${esc(targetLabel(t))} · ${esc(t.id)}</option>`).join('');
+  document.getElementById('thread_id').innerHTML = '<option value="">选择 Thread</option>' + items.map(t =>
+    `<option value="${esc(t.id)}">${esc(targetLabel(t))} · ${esc(t.id)}</option>`).join('');
+  document.getElementById('thread_filter').innerHTML = options;
+  if (current) document.getElementById('thread_id').value = current;
+  if (filter) document.getElementById('thread_filter').value = filter;
+}
+
+function selectThread(id){
+  document.getElementById('thread_id').value = id;
+  document.getElementById('thread_filter').value = id;
+  loadComments();
+}
+
+function toggleTargetFields(){
+  const type = document.getElementById('target_type').value;
+  document.getElementById('target_path').style.display = type === 'repository' ? 'none' : 'block';
+  document.getElementById('line_fields').style.display = (type === 'line' || type === 'range') ? 'flex' : 'none';
+  document.getElementById('end_line').style.display = type === 'range' ? 'block' : 'none';
+}
+
+async function loadComments(){
+  try {
+    const q = encodeURIComponent(document.getElementById('search').value || '');
+    const filter = document.getElementById('thread_filter').value;
+    let items = await api('/api/search?q=' + q);
+    if (filter) items = items.filter(c => c.thread_id === filter);
+    document.getElementById('comments').innerHTML = items.map(c => `
+      <div class="item">
+        <div class="meta"><span class="badge">${esc(c.status)}</span>${esc(c.id)} · ${esc(c.author?.name||'')}</div>
+        <div>${esc(c.content)}</div>
+        <div class="meta">thread: ${esc(c.thread_id)} · ${esc(c.created_at)}</div>
+        <div class="row"><button class="secondary" data-content="${esc(c.content)}" onclick="fillEdit('${esc(c.id)}', this.dataset.content)">填入编辑</button></div>
+      </div>`).join('') || '<p class="meta">暂无评论喵。</p>';
+  } catch (e) {
+    setStatus('加载评论失败: ' + e.message, true);
+  }
+}
+
+function fillEdit(id, content){
+  document.getElementById('edit_id').value = id;
+  document.getElementById('edit_content').value = content;
+}
+
+async function createThread(){
+  const type = document.getElementById('target_type').value;
+  const body = {
+    target_type: type,
+    path: document.getElementById('target_path').value,
+    start_line: Number(document.getElementById('start_line').value || 0),
+    end_line: Number(document.getElementById('end_line').value || 0),
+    author: document.getElementById('thread_author').value,
+    content: document.getElementById('thread_message').value
+  };
+  try {
+    setStatus('正在创建 Thread…');
+    const data = await api('/api/thread', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    document.getElementById('thread_message').value = '';
+    setStatus('已创建 Thread ' + data.value.thread_id);
+    await loadThreads();
+    document.getElementById('thread_id').value = data.value.thread_id;
+    document.getElementById('thread_filter').value = data.value.thread_id;
+    await loadComments();
+  } catch (e) {
+    setStatus('创建 Thread 失败: ' + e.message, true);
+  }
+}
+
+async function createComment(){
+  const thread_id = document.getElementById('thread_id').value;
+  const content = document.getElementById('content').value;
+  if (!thread_id) { setStatus('请先选择 Thread', true); return; }
+  try {
+    setStatus('正在创建 Comment…');
+    const item = await api('/api/comment', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({thread_id, author:document.getElementById('author').value, content})});
+    document.getElementById('content').value = '';
+    setStatus('已创建 Comment ' + item.id);
+    await loadComments();
+  } catch (e) {
+    setStatus('创建 Comment 失败: ' + e.message, true);
+  }
+}
+
+async function editComment(){
+  const id = document.getElementById('edit_id').value;
+  if (!id) { setStatus('请先选择 Comment', true); return; }
+  try {
+    await api('/api/comment/' + encodeURIComponent(id), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({content:document.getElementById('edit_content').value})});
+    setStatus('已保存 ' + id);
+    await loadComments();
+  } catch (e) {
+    setStatus('保存失败: ' + e.message, true);
+  }
+}
+
+async function deleteComment(){
+  const id = document.getElementById('edit_id').value;
+  if (!id) { setStatus('请先选择 Comment', true); return; }
+  try {
+    await api('/api/comment/' + encodeURIComponent(id), {method:'DELETE'});
+    setStatus('已软删除 ' + id);
+    await loadComments();
+  } catch (e) {
+    setStatus('删除失败: ' + e.message, true);
+  }
+}
+
+async function loadPending(){
+  try {
+    const items = await api('/api/pending');
+    document.getElementById('pending').innerHTML = items.map(p =>
+      `<div class="item"><span class="badge">PENDING</span>${esc(p.id)}<br><span class="meta">${esc(p.thread_id)}</span></div>`).join('') || '<p class="meta">没有待确认锚点喵。</p>';
+  } catch (e) {
+    document.getElementById('pending').innerHTML = '<p class="error">' + esc(e.message) + '</p>';
+  }
+}
+
+async function boot(){
+  try {
+    await api('/api/threads');
+    setStatus('已连接');
+    toggleTargetFields();
+    await loadThreads();
+    await loadComments();
+    await loadPending();
+  } catch (e) {
+    setStatus('连接失败: ' + e.message, true);
+  }
+}
+boot();
+setInterval(loadPending, 10000);
 </script>
 </body>
 </html>
-

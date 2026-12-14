@@ -3,6 +3,15 @@ JVC_SRC="${JVC_SRC:-/d/Doc/jvc}"
 JAV_BIN="${JAV_PY:-jvav}"
 if [ "$1" = "web" ]; then
   shift
-  exec "$JAV_BIN" -f "$JVC_SRC/src/jvc_web.jvav" -- --host 127.0.0.1 --port 0 "$@"
+  exec "$JAV_BIN" -f "$JVC_SRC/src/jvc_web.jvav" -- --host 127.0.0.1 --port 0 --web-root "$JVC_SRC/web" "$@"
 fi
-exec "$JAV_BIN" -f "$JVC_SRC/src/jvc_cli.jvav" -- "$@"
+JVC_OUT="$(mktemp "${TMPDIR:-/tmp}/jvc.XXXXXX")"
+"$JAV_BIN" -f "$JVC_SRC/src/jvc_cli.jvav" -- "$@" >"$JVC_OUT" 2>&1
+JVC_CODE=$?
+grep -v -E '^\[plugin\] (Loaded|Failed to load) plugin:|^JVC_EXIT_CODE=' "$JVC_OUT"
+JVC_MARKER="$(grep -E '^JVC_EXIT_CODE=' "$JVC_OUT" | tail -n 1 | cut -d= -f2)"
+if [ -n "$JVC_MARKER" ]; then
+  JVC_CODE="$JVC_MARKER"
+fi
+rm -f "$JVC_OUT"
+exit "$JVC_CODE"

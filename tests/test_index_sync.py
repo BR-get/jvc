@@ -11,7 +11,7 @@ from test_data_layer import REPO, jav_command
 
 
 def run_cli(cwd, *args):
-    proc = subprocess.run([*jav_command(), "-f", str(REPO / "src" / "jvc_cli.jvav"), "--", *args],
+    proc = subprocess.run([*jav_command(), "-f", str(REPO / "src" / "jvc_cli.jvav"), "--", *args, "--json"],
                           cwd=cwd, text=True, capture_output=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     lines = [l.strip() for l in proc.stdout.splitlines() if l.strip().startswith("{")]

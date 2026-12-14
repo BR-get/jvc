@@ -1,10 +1,10 @@
 """Plain-assert tests for the JVC local WebUI."""
 
 import json
-import os
 import subprocess
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -13,15 +13,32 @@ from test_data_layer import jav_command
 REPO = Path(__file__).resolve().parent.parent
 
 
+def post_json(url, payload):
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return response.status, json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read().decode("utf-8"))
+
+
 def test_webui_serves_api_and_page():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        root = Path(tmp) / "repo"
+        root.mkdir()
         out_path = Path(tmp) / "web.out"
         err_path = Path(tmp) / "web.err"
         with out_path.open("wb") as out, err_path.open("wb") as err:
             proc = subprocess.Popen(
                 [*jav_command(), "-f", str(REPO / "src" / "jvc_web.jvav"),
-                 "--", "--host", "127.0.0.1", "--port", "0"],
-                cwd=REPO, stdout=out, stderr=err,
+                 "--", "--host", "127.0.0.1", "--port", "0",
+                 "--web-root", str(REPO / "web")],
+                cwd=root, stdout=out, stderr=err,
             )
         try:
             url = None
@@ -36,21 +53,69 @@ def test_webui_serves_api_and_page():
                     break
                 time.sleep(0.25)
             assert url, "web server did not print URL: " + out_path.read_text(encoding="utf-8", errors="replace")
-            for path in ["/", "/api/threads", "/api/comments", "/api/pending", "/favicon.ico", "/not-a-page"]:
-                req = urllib.request.Request(url + path.lstrip("/"), method="GET")
-                with urllib.request.urlopen(req, timeout=5) as r:
-                    body = r.read().decode("utf-8")
-                    if path == "/favicon.ico":
-                        assert r.status in (200, 204)
-                    else:
-                        assert r.status == 200
-                    if path.startswith("/api/") or path == "/not-a-page":
-                        data = json.loads(body) if body else {}
-                        if path == "/not-a-page":
-                            assert data.get("ok") is True
-                            assert "not found" not in data
-            html = urllib.request.urlopen(url, timeout=5).read().decode("utf-8")
-            assert "JVC WebUI" in html and "api/search" in html
+            base = url.rstrip("/") + "/"
+
+            with urllib.request.urlopen(base, timeout=5) as response:
+                html = response.read().decode("utf-8")
+            assert "JVC WebUI" in html
+            assert "新建 Thread" in html
+            assert "创建 Thread 和评论" in html
+            assert "api/thread" in html
+            assert "api/search" in html
+
+            for path in ["/api/threads", "/api/comments", "/api/pending", "/favicon.ico"]:
+                with urllib.request.urlopen(base + path.lstrip("/"), timeout=5) as response:
+                    assert response.status in (200, 204)
+                    if path.startswith("/api/"):
+                        json.loads(response.read().decode("utf-8"))
+
+            try:
+                urllib.request.urlopen(base + "not-a-page", timeout=5)
+                raise AssertionError("unknown route should return 404")
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 404
+                data = json.loads(exc.read().decode("utf-8"))
+                assert data.get("ok") is False
+
+            status, created = post_json(base + "api/thread", {
+                "target_type": "repository",
+                "path": "",
+                "author": "tester",
+                "content": "first comment",
+            })
+            assert status == 201, created
+            assert created.get("ok") is True
+            thread_id = created["value"]["thread_id"]
+            comment_id = created["value"]["comment_id"]
+
+            with urllib.request.urlopen(base + "api/threads", timeout=5) as response:
+                threads = json.loads(response.read().decode("utf-8"))
+            assert any(t["id"] == thread_id for t in threads)
+            with urllib.request.urlopen(base + "api/comments", timeout=5) as response:
+                comments = json.loads(response.read().decode("utf-8"))
+            assert any(c["id"] == comment_id for c in comments)
+
+            status, second = post_json(base + "api/comment", {
+                "thread_id": thread_id,
+                "author": "tester",
+                "content": "second comment",
+            })
+            assert status == 201, second
+            assert second.get("id")
+
+            status, missing = post_json(base + "api/comment", {
+                "thread_id": "thread-missing",
+                "content": "nope",
+            })
+            assert status == 404
+            assert missing.get("ok") is False
+
+            status, invalid = post_json(base + "api/thread", {
+                "target_type": "file",
+                "content": "missing path",
+            })
+            assert status == 400
+            assert invalid.get("ok") is False
         finally:
             proc.terminate()
             try:

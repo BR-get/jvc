@@ -15,11 +15,14 @@ irm https://jvc.jvav-with-u.top/install.ps1 | iex
 打开新终端，在任意 Git 仓库使用：
 
 ```powershell
+jvc --help
 cd <your-repository>
 jvc init
 jvc add --file README.md --message "这里需要补充说明" --author tester
 jvc list
 ```
+
+`jvc --help` 会列出所有命令；`jvc <command> --help` 查看单个命令用法。未知命令会返回非零退出码，不会静默修改数据喵。默认输出人读文本，Agent/脚本需要 JSON 时加 `--json` 喵。
 
 ## 运行本地 WebUI
 
@@ -27,7 +30,7 @@ jvc list
 jvc web
 ```
 
-WebUI 在当前终端前台运行并打印本机地址，按 `Ctrl+C` 退出，不会额外弹窗。页面支持浏览、搜索、新增、编辑、软删除评论，并查看待确认锚点喵。
+WebUI 在当前终端前台运行并打印本机地址，按 `Ctrl+C` 退出，不会额外弹窗。打开页面后可以直接在“新建 Thread”里选择仓库、文件或行范围，填写第一条评论；创建后 Thread 会自动出现在列表和评论下拉框里，不需要手抄 ID喵。
 
 ## 中文文档
 

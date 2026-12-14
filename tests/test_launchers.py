@@ -14,6 +14,10 @@ def test_launchers_do_not_open_windows():
     assert "jvc_web.jvav" in cmd
     assert "jvc_cli.jvav" in sh
     assert "jvc_web.jvav" in sh
+    assert "findstr" in cmd
+    assert "grep -v" in sh
+    assert "web-root" in cmd
+    assert "web-root" in sh
 
 
 def test_launcher_defaults_do_not_require_clone_from_user():

@@ -2,6 +2,8 @@
 
 `jvc <command> [options]`
 
+Run `jvc --help` for the command list, `jvc --version` for the CLI version, and `jvc <command> --help` for command-specific usage. Unknown commands print an error and exit with code 2. Commands print human-readable text by default; add `--json` for the machine-readable envelope.
+
 | Command | Status | Notes |
 |---|---|---|
 | init | available | Initializes `.jvav-comments/` and index |

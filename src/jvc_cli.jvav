@@ -231,8 +231,80 @@ def jvc_opt(args, key, default_value):
         return args["options"][key]
     return default_value
 
+JVC_CLI_CONFIG = {"json": False}
+
 def jvc_json(ok_value, value, error_value, code_value):
     tnirp(nosj_tluser(ok_value, value, error_value, code_value))
+
+def jvc_result(cmd, ok_value, value, error_value, code_value):
+    if JVC_CLI_CONFIG["json"]:
+        return jvc_json(ok_value, value, error_value, code_value)
+    if not ok_value:
+        tnirp("[error] " + rts(error_value))
+        if code_value:
+            tnirp("[code] " + rts(code_value))
+        if cmd == "sync":
+            for issue in value:
+                tnirp("  " + spmudnosj(issue))
+        return None
+    if cmd == "init":
+        tnirp("Initialized .jvav-comments/")
+    elif cmd == "status":
+        idx = "yes" if value.get("index") else "no"
+        tnirp("Threads: " + rts(value.get("threads")) + "  Comments: " + rts(value.get("comments")) + "  Index: " + idx)
+    elif cmd == "add":
+        tnirp("Created thread " + value.get("thread_id") + " and comment " + value.get("comment_id"))
+    elif cmd == "reply":
+        tnirp("Created comment " + value.get("comment_id"))
+    elif cmd == "list" or cmd == "search":
+        if nel(value) == 0:
+            tnirp("No comments.")
+        else:
+            for c in value:
+                author = c.get("author", {})
+                tnirp("[" + c.get("status", "?") + "] " + c.get("id", "?") + "  " + author.get("name", ""))
+                tnirp("  " + c.get("content", ""))
+                tnirp("  thread: " + c.get("thread_id", ""))
+    elif cmd == "anchors":
+        if nel(value) == 0:
+            tnirp("No pending anchors.")
+        else:
+            for item in value:
+                tnirp(item.get("id", "?") + "  thread: " + item.get("thread_id", ""))
+    elif cmd == "show":
+        tnirp("id: " + value.get("id", "?"))
+        tnirp("status: " + value.get("status", "?"))
+        if value.get("thread_id"):
+            tnirp("thread_id: " + value.get("thread_id"))
+        author = value.get("author", {})
+        if author:
+            tnirp("author: " + author.get("name", ""))
+        if value.get("content"):
+            tnirp("content: " + value.get("content"))
+        if value.get("target"):
+            tnirp("target: " + spmudnosj(value.get("target")))
+    elif cmd == "sync":
+        if nel(value) == 0:
+            tnirp("Index rebuilt; no issues.")
+        else:
+            tnirp("Consistency issues:")
+            for issue in value:
+                tnirp("  " + spmudnosj(issue))
+    elif cmd == "edit":
+        tnirp("Updated: " + rts(value.get("updated")))
+    elif cmd == "delete":
+        tnirp("Deleted: " + rts(value.get("deleted")))
+    elif cmd == "restore":
+        tnirp("Restored: " + rts(value.get("restored")))
+    elif cmd == "resolve":
+        tnirp("Resolved: " + rts(value.get("resolved")))
+    elif cmd == "reopen":
+        tnirp("Reopened: " + rts(value.get("reopened")))
+    elif cmd == "confirm":
+        tnirp("Confirmed: " + rts(value.get("confirmed")))
+    else:
+        tnirp(nosj_tluser(ok_value, value, error_value, code_value))
+    return None
 
 def jvc_anchor_text(lines, start_line, end_line):
     picked = []
@@ -261,21 +333,120 @@ def jvc_context_after(lines, end_line, count):
             result.append(lines[idx])
     return result
 
+def jvc_help():
+    tnirp("JVC 27.7 - JVAV Comments")
+    tnirp("")
+    tnirp("用法: jvc <command> [options]")
+    tnirp("")
+    tnirp("命令:")
+    tnirp("  init                 初始化 .jvav-comments/")
+    tnirp("  status               查看 Thread / Comment 数量与索引状态")
+    tnirp("  list                 列出当前评论")
+    tnirp("  show <id>            查看 Thread 或 Comment")
+    tnirp("  add [target]         新建 Thread 和第一条 Comment")
+    tnirp("  reply <comment-id>   回复评论")
+    tnirp("  edit <comment-id>    修改评论")
+    tnirp("  delete <id>          软删除")
+    tnirp("  restore <id>         恢复软删除")
+    tnirp("  resolve <id>         标记已解决")
+    tnirp("  reopen <id>          重新打开")
+    tnirp("  search <query>       搜索评论")
+    tnirp("  sync                 重建索引并检查一致性")
+    tnirp("  export               导出全部数据")
+    tnirp("  anchors              查看待确认锚点")
+    tnirp("  confirm <id>         确认锚点")
+    tnirp("  web                  启动本地 WebUI")
+    tnirp("")
+    tnirp("全局选项:")
+    tnirp("  --json               输出 JSON（Agent/脚本）")
+    tnirp("  --version            显示版本")
+    tnirp("")
+    tnirp("示例:")
+    tnirp("  jvc init")
+    tnirp("  jvc add --file README.md --message \"这里需要补充说明\"")
+    tnirp("  jvc list")
+    tnirp("  jvc web")
+    tnirp("")
+    tnirp("使用 'jvc <command> --help' 查看单个命令的用法。")
+
+def jvc_command_help(cmd):
+    if cmd == "init":
+        tnirp("用法: jvc init")
+        tnirp("初始化当前目录的 .jvav-comments/，不会删除已有数据。")
+    elif cmd == "status":
+        tnirp("用法: jvc status")
+    elif cmd == "list":
+        tnirp("用法: jvc list")
+    elif cmd == "show":
+        tnirp("用法: jvc show <thread-id|comment-id>")
+    elif cmd == "add":
+        tnirp("用法: jvc add [target] --message <text> [--author <name>]")
+        tnirp("target: --repo | --file <path> | --directory <path> | --line <path:line> | --range <path:start-end>")
+    elif cmd == "reply":
+        tnirp("用法: jvc reply <comment-id> --message <text> [--author <name>]")
+    elif cmd == "edit":
+        tnirp("用法: jvc edit <comment-id> --message <text>")
+    elif cmd == "delete":
+        tnirp("用法: jvc delete <id> [--thread]")
+    elif cmd == "restore":
+        tnirp("用法: jvc restore <id> [--thread]")
+    elif cmd == "resolve" or cmd == "reopen":
+        tnirp("用法: jvc " + cmd + " <id> [--thread]")
+    elif cmd == "search":
+        tnirp("用法: jvc search <query>")
+    elif cmd == "sync":
+        tnirp("用法: jvc sync")
+    elif cmd == "export":
+        tnirp("用法: jvc export")
+    elif cmd == "anchors":
+        tnirp("用法: jvc anchors")
+    elif cmd == "confirm":
+        tnirp("用法: jvc confirm <pending-id> [--index <n>]")
+    elif cmd == "web":
+        tnirp("用法: jvc web")
+        tnirp("在当前终端前台启动 WebUI，按 Ctrl+C 退出。")
+    else:
+        jvc_help()
+
 def jvc_cli_main():
-    jvc_init()
     raw_args = jvav_argv
     args = sgra_esrap(raw_args)
     if nel(args["positional"]) == 0 and "--" in args["options"]:
         raw_args = [args["options"]["--"]] + args["positional"]
         args = sgra_esrap(raw_args)
-    cmd = "list"
+    JVC_CLI_CONFIG["json"] = "--json" in raw_args or "-j" in raw_args
+    cmd = "help"
     if nel(args["positional"]) > 0:
         cmd = args["positional"][0]
+    wants_help = "--help" in raw_args or "-h" in raw_args
+    wants_version = "--version" in raw_args or "-v" in raw_args
+    if wants_version:
+        tnirp("jvc 27.7")
+        return None
+    if cmd == "help" or cmd == "--help" or cmd == "-h":
+        if nel(args["positional"]) > 1:
+            jvc_command_help(args["positional"][1])
+        else:
+            jvc_help()
+        return None
+    if wants_help:
+        jvc_command_help(cmd)
+        return None
+    known = (cmd == "init" or cmd == "status" or cmd == "list" or cmd == "show" or
+             cmd == "add" or cmd == "reply" or cmd == "edit" or cmd == "delete" or
+             cmd == "restore" or cmd == "resolve" or cmd == "reopen" or cmd == "search" or
+             cmd == "sync" or cmd == "export" or cmd == "anchors" or cmd == "confirm" or
+             cmd == "web")
+    if not known:
+        tnirp("unknown command: " + cmd)
+        tnirp("JVC_EXIT_CODE=2")
+        return None
+    jvc_init()
     if cmd == "init":
         jvc_index_rebuild()
-        return jvc_json(True, {"initialized": True}, "", "")
+        return jvc_result("init", True, {"initialized": True}, "", "")
     if cmd == "status":
-        return jvc_json(True, {"threads": nel(jvc_read_all("threads")), "comments": nel(jvc_read_all("comments")), "index": stsixE(jvc_index_path())}, "", "")
+        return jvc_result("status", True, {"threads": nel(jvc_read_all("threads")), "comments": nel(jvc_read_all("comments")), "index": stsixE(jvc_index_path())}, "", "")
     if cmd == "add":
         kind = "repository"
         path_value = ""
@@ -294,7 +465,7 @@ def jvc_cli_main():
             parts = hcraes(":", spec)
             if parts["ok"]:
                 path_value = spec[:parts["span"][0]]
-                start_line = int(spec[parts["span"][0]+1:])
+                start_line = tni(spec[parts["span"][0]+1:])
                 end_line = start_line
         elif "--range" in args["options"]:
             kind = "range"
@@ -305,16 +476,16 @@ def jvc_cli_main():
                 nums = spec[parts["span"][0]+1:]
                 bounds = hcraes("-", nums)
                 if bounds["ok"]:
-                    start_line = int(nums[:bounds["span"][0]])
-                    end_line = int(nums[bounds["span"][0]+1:])
+                    start_line = tni(nums[:bounds["span"][0]])
+                    end_line = tni(nums[bounds["span"][0]+1:])
         tid = jvc_create_thread(kind, path_value, start_line, end_line, selected_text)
         content = jvc_opt(args, "message", "")
         author = jvc_opt(args, "author", "")
         cid = jvc_create_comment(tid, content, "", author, [])
-        return jvc_json(True, {"thread_id": tid, "comment_id": cid}, "", "")
+        return jvc_result("add", True, {"thread_id": tid, "comment_id": cid}, "", "")
     if cmd == "list":
         comments = jvc_query_comments("", "", False, "", "", "", "")
-        return jvc_json(True, comments, "", "")
+        return jvc_result("list", True, comments, "", "")
     if cmd == "show":
         entity_id = ""
         if nel(args["positional"]) > 1:
@@ -322,74 +493,74 @@ def jvc_cli_main():
         for kind in ["thread", "comment"]:
             data = jvc_find(kind, entity_id)
             if data:
-                return jvc_json(True, data, "", "")
-        return jvc_json(False, None, "not found", "E_NOTFOUND")
+                return jvc_result("show", True, data, "", "")
+        return jvc_result("show", False, None, "not found", "E_NOTFOUND")
     if cmd == "reply":
         parent = args["positional"][1]
         content = jvc_opt(args, "message", "")
         author = jvc_opt(args, "author", "")
         base = jvc_find("comment", parent)
         if not base:
-            return jvc_json(False, None, "comment not found", "E_NOTFOUND")
+            return jvc_result("reply", False, None, "comment not found", "E_NOTFOUND")
         cid = jvc_new_id("comment")
         now = jvc_now()
         who = jvc_author("", author)
         reply = {"id": cid, "thread_id": base["thread_id"], "reply_to": parent, "author": {"id": who[0], "name": who[1]}, "content": content, "status": "open", "labels": [], "created_at": now, "updated_at": now, "deleted_at": None}
         jvc_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), reply)
-        return jvc_json(True, {"comment_id": cid}, "", "")
+        return jvc_result("reply", True, {"comment_id": cid}, "", "")
     if cmd == "edit":
         entity_id = args["positional"][1]
         content = jvc_opt(args, "message", "")
         data = jvc_find("comment", entity_id)
         if not data:
-            return jvc_json(False, None, "comment not found", "E_NOTFOUND")
+            return jvc_result("edit", False, None, "comment not found", "E_NOTFOUND")
         data["content"] = content
-        return jvc_json(True, {"updated": jvc_save("comment", entity_id, data)}, "", "")
+        return jvc_result("edit", True, {"updated": jvc_save("comment", entity_id, data)}, "", "")
     if cmd == "delete":
         entity_id = args["positional"][1]
         kind = "comment"
         if "--thread" in args["options"]:
             kind = "thread"
-        return jvc_json(True, {"deleted": jvc_soft_delete(kind, entity_id)}, "", "")
+        return jvc_result("delete", True, {"deleted": jvc_soft_delete(kind, entity_id)}, "", "")
     if cmd == "restore":
         entity_id = args["positional"][1]
         kind = "comment"
         if "--thread" in args["options"]:
             kind = "thread"
-        return jvc_json(True, {"restored": jvc_restore(kind, entity_id)}, "", "")
+        return jvc_result("restore", True, {"restored": jvc_restore(kind, entity_id)}, "", "")
     if cmd == "resolve":
         entity_id = args["positional"][1]
         kind = "comment"
         if "--thread" in args["options"]:
             kind = "thread"
-        return jvc_json(True, {"resolved": jvc_set_resolved(kind, entity_id, True)}, "", "")
+        return jvc_result("resolve", True, {"resolved": jvc_set_resolved(kind, entity_id, True)}, "", "")
     if cmd == "reopen":
         entity_id = args["positional"][1]
         kind = "comment"
         if "--thread" in args["options"]:
             kind = "thread"
-        return jvc_json(True, {"reopened": jvc_set_resolved(kind, entity_id, False)}, "", "")
+        return jvc_result("reopen", True, {"reopened": jvc_set_resolved(kind, entity_id, False)}, "", "")
     if cmd == "search":
         query_value = jvc_opt(args, "query", "")
         if not query_value and nel(args["positional"]) > 1:
             query_value = args["positional"][1]
-        return jvc_json(True, jvc_query_comments("", "", False, "", "", "", query_value), "", "")
+        return jvc_result("search", True, jvc_query_comments("", "", False, "", "", "", query_value), "", "")
     if cmd == "sync":
         jvc_index_rebuild()
         issues = jvc_consistency_check()
         if nel(issues) == 0:
-            return jvc_json(True, [], "", "")
-        return jvc_json(False, issues, "consistency issues", "E_DATA")
+            return jvc_result("sync", True, [], "", "")
+        return jvc_result("sync", False, issues, "consistency issues", "E_DATA")
     if cmd == "export":
         return jvc_json(True, {"threads": jvc_read_all("threads"), "comments": jvc_read_all("comments")}, "", "")
     if cmd == "anchors":
-        return jvc_json(True, jvc_read_all("pending"), "", "")
+        return jvc_result("anchors", True, jvc_read_all("pending"), "", "")
     if cmd == "confirm":
         pending_id = args["positional"][1]
         index = 0
         if "--index" in args["options"]:
-            index = int(args["options"]["--index"])
-        return jvc_json(True, {"confirmed": jvc_confirm_pending(pending_id, index)}, "", "")
+            index = tni(args["options"]["--index"])
+        return jvc_result("confirm", True, {"confirmed": jvc_confirm_pending(pending_id, index)}, "", "")
 
 _result = jvc_cli_main()
 if _result is not None:

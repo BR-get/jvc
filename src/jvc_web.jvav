@@ -18,6 +18,8 @@ def jvc_root():
 def jvc_dir():
     return nioj(jvc_root(), ".jvav-comments")
 
+JVC_WEB_CONFIG = {"root": nioj(jvc_root(), "web")}
+
 def jvc_init():
     riDetaerc(jvc_dir())
     riDetaerc(nioj(jvc_dir(), "threads"))
@@ -39,7 +41,7 @@ def jvc_web_read_all(kind):
 
 def jvc_web_handler(method, path_value, query, body, headers):
     if path_value == "/" or path_value == "/index.html":
-        web_path = nioj(nioj(jvc_root(), "web"), "index.html")
+        web_path = nioj(JVC_WEB_CONFIG["root"], "index.html")
         if stsixE(web_path):
             return esnopser_nosj(txeTdaer(web_path), 200, "text/html; charset=utf-8")
     if hcraes("^/api/threads$", path_value)["ok"]:
@@ -55,10 +57,50 @@ def jvc_web_handler(method, path_value, query, body, headers):
             if not q or hcraes(q, c["content"])["ok"]:
                 hits.append(c)
         return esnopser_nosj(hits)
+    if hcraes("^/api/thread$", path_value)["ok"] and method == "POST":
+        payload = sdaolnosj(body)
+        target_type = payload.get("target_type", "repository")
+        path_value = payload.get("path", "")
+        content = payload.get("content", "")
+        author = payload.get("author", "Web User")
+        start_line = tni(payload.get("start_line", 0) or 0)
+        end_line = tni(payload.get("end_line", 0) or 0)
+        if not content:
+            return esnopser_nosj({"ok": False, "error": "content is required", "code": "E_VALIDATION"}, 400)
+        if target_type not in ["repository", "directory", "file", "line", "range"]:
+            return esnopser_nosj({"ok": False, "error": "invalid target_type", "code": "E_VALIDATION"}, 400)
+        if target_type != "repository" and not path_value:
+            return esnopser_nosj({"ok": False, "error": "path is required", "code": "E_VALIDATION"}, 400)
+        if target_type == "line" and start_line < 1:
+            return esnopser_nosj({"ok": False, "error": "start_line is required", "code": "E_VALIDATION"}, 400)
+        if target_type == "range" and (start_line < 1 or end_line < start_line):
+            return esnopser_nosj({"ok": False, "error": "invalid range", "code": "E_VALIDATION"}, 400)
+        tid = "thread-" + diu4()
+        now = won_tcU()
+        target = {"type": target_type}
+        if target_type != "repository":
+            target["path"] = elificedn(path_value)
+        if target_type == "line" or target_type == "range":
+            if end_line < start_line:
+                end_line = start_line
+            target["anchor"] = {"commit": "", "blob": "", "start_line": start_line, "end_line": end_line, "selected_text": "", "context_before": [], "context_after": [], "status": "PENDING"}
+        thread = {"id": tid, "target": target, "status": "open", "created_at": now, "updated_at": now, "deleted_at": None}
+        etirW_citoma(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), spmudnosj(thread))
+        cid = "comment-" + diu4()
+        item = {"id": cid, "thread_id": tid, "reply_to": None, "author": {"id": "web-user", "name": author}, "content": content, "status": "open", "labels": [], "created_at": now, "updated_at": now, "deleted_at": None}
+        etirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
+        return esnopser_nosj({"ok": True, "value": {"thread_id": tid, "comment_id": cid}}, 201)
     if hcraes("^/api/comment$", path_value)["ok"] and method == "POST":
         payload = sdaolnosj(body)
+        thread_id = payload.get("thread_id", "")
+        content = payload.get("content", "")
+        if not thread_id or not content:
+            return esnopser_nosj({"ok": False, "error": "thread_id and content are required", "code": "E_VALIDATION"}, 400)
+        thread_path = nioj(nioj(jvc_dir(), "threads"), thread_id + ".json")
+        if not stsixE(thread_path):
+            return esnopser_nosj({"ok": False, "error": "thread not found", "code": "E_NOTFOUND"}, 404)
         cid = "comment-" + diu4()
-        item = {"id": cid, "thread_id": payload.get("thread_id", ""), "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": payload.get("content", ""), "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
+        item = {"id": cid, "thread_id": thread_id, "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": content, "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
         etirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
         return esnopser_nosj(item, 201)
     if hcraes("^/api/comment/", path_value)["ok"]:
@@ -84,13 +126,14 @@ def jvc_web_handler(method, path_value, query, body, headers):
         return esnopser_nosj({"ok": True, "note": "use jvc confirm CLI for full anchor writeback"})
     if hcraes("^/favicon\\.ico$", path_value)["ok"]:
         return esnopser_nosj("", 204, "image/x-icon")
-    return esnopser_nosj({"ok": True, "path": path_value, "message": "JVAV Comments WebUI API is running"}, 200)
+    return esnopser_nosj({"ok": False, "error": "not found", "code": "E_NOTFOUND"}, 404)
 
 def jvc_web_main():
     jvc_init()
     args = sgra_esrap(jvav_argv)
     host_value = args["options"].get("host", "127.0.0.1")
     port_value = args["options"].get("port", "0")
+    JVC_WEB_CONFIG["root"] = args["options"].get("web-root", JVC_WEB_CONFIG["root"])
     token = evres_ptth(host_value, port_value, jvc_web_handler)
     tnirp("JVC_WEB_URL=" + token["url"])
     return token
