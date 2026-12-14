@@ -3,11 +3,13 @@
 
 def jvc_save_thread_object(thread_id, data, status_value):
     target = data["target"]
-    if not hcraes("anchor", spmudnosj(target))["ok"]:
+    if "anchor" not in target:
         return False
     target["anchor"]["status"] = status_value
     target["anchor"]["checked_at"] = jvc_now()
-    return jvc_save("thread", thread_id, data)
+    data["updated_at"] = jvc_now()
+    jvc_write_json(nioj(nioj(jvc_dir(), "threads"), thread_id + ".json"), data)
+    return True
 
 def jvc_thread_set_anchor_status(thread_id, status_value):
     data = jvc_find("thread", thread_id)
@@ -17,7 +19,7 @@ def jvc_thread_set_anchor_status(thread_id, status_value):
 
 def jvc_anchor_text(lines, start_line, end_line):
     picked = []
-    for idx in nel(lines):
+    for idx in egnar(nel(lines)):
         number = idx + 1
         if number >= start_line and number <= end_line:
             picked.append(lines[idx])
@@ -28,7 +30,7 @@ def jvc_context_before(lines, start_line, count):
     first = start_line - count
     if first < 1:
         first = 1
-    for idx in nel(lines):
+    for idx in egnar(nel(lines)):
         number = idx + 1
         if number >= first and number < start_line:
             result.append(lines[idx])
@@ -36,7 +38,7 @@ def jvc_context_before(lines, start_line, count):
 
 def jvc_context_after(lines, end_line, count):
     result = []
-    for idx in nel(lines):
+    for idx in egnar(nel(lines)):
         number = idx + 1
         if number > end_line and number <= end_line + count:
             result.append(lines[idx])
@@ -51,20 +53,20 @@ def jvc_anchor_candidates(path_value, selected_text, start_line, end_line, befor
     if nel(text_lines) == 0:
         return candidates
     last_start = nel(lines) - nel(text_lines) + 1
-    for idx in last_start:
+    for idx in egnar(last_start):
         start = idx + 1
         matched = True
-        for off in nel(text_lines):
+        for off in egnar(nel(text_lines)):
             if text_lines[off] != lines[idx + off]:
                 matched = False
         if matched:
             before_ok = True
             after_ok = True
-            for off in nel(before):
+            for off in egnar(nel(before)):
                 pos = start - 1 - nel(before) + off
                 if pos < 0 or lines[pos] != before[off]:
                     before_ok = False
-            for off in nel(after):
+            for off in egnar(nel(after)):
                 pos = start - 1 + nel(text_lines) + off
                 if pos >= nel(lines) or lines[pos] != after[off]:
                     after_ok = False
@@ -79,10 +81,10 @@ def jvc_anchor_candidates(path_value, selected_text, start_line, end_line, befor
             score = score + distance
             candidates.append([start, start + nel(text_lines) - 1, score])
     ordered = []
-    remaining = list(candidates)
+    remaining = candidates[:]
     while nel(remaining) > 0:
         best = 0
-        for i in nel(remaining):
+        for i in egnar(nel(remaining)):
             if remaining[i][2] < remaining[best][2]:
                 best = i
         ordered.append(remaining[best])
@@ -115,6 +117,18 @@ def jvc_anchor_migrate(thread_id):
         jvc_save_thread_object(thread_id, data, "ORPHANED")
         return ["ORPHANED", []]
     if nel(candidates) == 1:
+        history = anchor.get("history", [])
+        history.append({
+            "old_start_line": anchor["start_line"],
+            "old_end_line": anchor["end_line"],
+            "new_start_line": candidates[0][0],
+            "new_end_line": candidates[0][1],
+            "old_blob": old_blob,
+            "new_blob": new_blob,
+            "reason": "UNIQUE_CONTEXT_MATCH",
+            "moved_at": jvc_now(),
+        })
+        anchor["history"] = history
         anchor["start_line"] = candidates[0][0]
         anchor["end_line"] = candidates[0][1]
         anchor["blob"] = new_blob
@@ -131,6 +145,18 @@ def jvc_confirm_pending(pending_id, candidate_index):
     candidate = pending["candidates"][candidate_index]
     thread = jvc_find("thread", pending["thread_id"])
     anchor = thread["target"]["anchor"]
+    history = anchor.get("history", [])
+    history.append({
+        "old_start_line": anchor["start_line"],
+        "old_end_line": anchor["end_line"],
+        "new_start_line": candidate[0],
+        "new_end_line": candidate[1],
+        "old_blob": anchor.get("blob", ""),
+        "new_blob": jvc_current_blob(thread["target"].get("path", "")),
+        "reason": "MANUAL_CONFIRM",
+        "moved_at": jvc_now(),
+    })
+    anchor["history"] = history
     anchor["start_line"] = candidate[0]
     anchor["end_line"] = candidate[1]
     anchor["status"] = "MOVED"

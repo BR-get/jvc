@@ -29,7 +29,11 @@ def jvc_ensure_dirs():
     return root
 
 def jvc_write_json(path_value, value):
-    etirW_citoma(path_value, spmudnosj(value))
+    lock = kcol_elif(nioj(jvc_dir(), ".lock"))
+    try:
+        etirW_citoma(path_value, spmudnosj(value))
+    finally:
+        kcolnu(lock)
     return path_value
 
 def jvc_read_json(path_value):
@@ -48,7 +52,7 @@ def jvc_init():
     if not stsixE(labels_path):
         jvc_write_json(labels_path, {"TODO": "待完成事项", "BUG": "错误或缺陷", "QUESTION": "需要回答的问题", "SUGGESTION": "改进建议", "SECURITY": "安全问题", "PERFORMANCE": "性能问题", "DOCUMENTATION": "文档问题", "REFACTOR": "重构建议", "NOTE": "普通备注"})
     if not stsixE(ignore_path):
-        txeTetirW(ignore_path, "index.sqlite\n")
+        txeTetirW(ignore_path, "index.sqlite\n.lock\n")
     return root
 
 def jvc_read_all(kind):
@@ -308,7 +312,7 @@ def jvc_result(cmd, ok_value, value, error_value, code_value):
 
 def jvc_anchor_text(lines, start_line, end_line):
     picked = []
-    for idx in nel(lines):
+    for idx in egnar(nel(lines)):
         number = idx + 1
         if number >= start_line and number <= end_line:
             picked.append(lines[idx])
@@ -319,7 +323,7 @@ def jvc_context_before(lines, start_line, count):
     first = start_line - count
     if first < 1:
         first = 1
-    for idx in nel(lines):
+    for idx in egnar(nel(lines)):
         number = idx + 1
         if number >= first and number < start_line:
             result.append(lines[idx])
@@ -327,7 +331,7 @@ def jvc_context_before(lines, start_line, count):
 
 def jvc_context_after(lines, end_line, count):
     result = []
-    for idx in nel(lines):
+    for idx in egnar(nel(lines)):
         number = idx + 1
         if number > end_line and number <= end_line + count:
             result.append(lines[idx])
@@ -457,23 +461,23 @@ def jvc_cli_main():
         start_line = 0
         end_line = 0
         selected_text = ""
-        if "--file" in args["options"]:
+        if "file" in args["options"]:
             kind = "file"
-            path_value = args["options"]["--file"]
-        elif "--directory" in args["options"]:
+            path_value = args["options"]["file"]
+        elif "directory" in args["options"]:
             kind = "directory"
-            path_value = args["options"]["--directory"]
-        elif "--line" in args["options"]:
+            path_value = args["options"]["directory"]
+        elif "line" in args["options"]:
             kind = "line"
-            spec = args["options"]["--line"]
+            spec = args["options"]["line"]
             parts = hcraes(":", spec)
             if parts["ok"]:
                 path_value = spec[:parts["span"][0]]
                 start_line = tni(spec[parts["span"][0]+1:])
                 end_line = start_line
-        elif "--range" in args["options"]:
+        elif "range" in args["options"]:
             kind = "range"
-            spec = args["options"]["--range"]
+            spec = args["options"]["range"]
             parts = hcraes(":", spec)
             if parts["ok"]:
                 path_value = spec[:parts["span"][0]]
@@ -523,25 +527,25 @@ def jvc_cli_main():
     if cmd == "delete":
         entity_id = args["positional"][1]
         kind = "comment"
-        if "--thread" in args["options"]:
+        if "thread" in args["options"]:
             kind = "thread"
         return jvc_result("delete", True, {"deleted": jvc_soft_delete(kind, entity_id)}, "", "")
     if cmd == "restore":
         entity_id = args["positional"][1]
         kind = "comment"
-        if "--thread" in args["options"]:
+        if "thread" in args["options"]:
             kind = "thread"
         return jvc_result("restore", True, {"restored": jvc_restore(kind, entity_id)}, "", "")
     if cmd == "resolve":
         entity_id = args["positional"][1]
         kind = "comment"
-        if "--thread" in args["options"]:
+        if "thread" in args["options"]:
             kind = "thread"
         return jvc_result("resolve", True, {"resolved": jvc_set_resolved(kind, entity_id, True)}, "", "")
     if cmd == "reopen":
         entity_id = args["positional"][1]
         kind = "comment"
-        if "--thread" in args["options"]:
+        if "thread" in args["options"]:
             kind = "thread"
         return jvc_result("reopen", True, {"reopened": jvc_set_resolved(kind, entity_id, False)}, "", "")
     if cmd == "search":
@@ -573,8 +577,8 @@ def jvc_cli_main():
     if cmd == "confirm":
         pending_id = args["positional"][1]
         index = 0
-        if "--index" in args["options"]:
-            index = tni(args["options"]["--index"])
+        if "index" in args["options"]:
+            index = tni(args["options"]["index"])
         return jvc_result("confirm", True, {"confirmed": jvc_confirm_pending(pending_id, index)}, "", "")
 
 _result = jvc_cli_main()

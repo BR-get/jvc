@@ -31,7 +31,7 @@ def test_anchor_migration_states():
         combined_path.write_text(combined, encoding="utf-8")
         (root / "sample.txt").write_text("alpha\ntarget\nbeta\n", encoding="utf-8")
 
-        out = run_scripts(tmp, [combined_path], "add", "--file", "sample.txt", "--message", "anchor")
+        out = run_scripts(tmp, [combined_path], "add", "--line", "sample.txt:2", "--message", "anchor")
         tid = out["value"]["thread_id"]
         # Direct function calls through a tiny generated script.
         probe = root / "src" / "probe.jvav"
@@ -39,6 +39,18 @@ def test_anchor_migration_states():
         proc = subprocess.run([*jav_command(), "-f", str(probe)], cwd=tmp, text=True, capture_output=True)
         assert proc.returncode == 0, proc.stdout + proc.stderr
         assert any(line.strip() == "EXACT" for line in proc.stdout.splitlines())
+
+        (root / "sample.txt").write_text("new\nalpha\ntarget\nbeta\n", encoding="utf-8")
+        probe.write_text(combined + f"\ntnirp(jvc_anchor_migrate('{tid}')[0])\n", encoding="utf-8")
+        proc = subprocess.run([*jav_command(), "-f", str(probe)], cwd=tmp, text=True, capture_output=True)
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        if not any(line.strip() == "MOVED" for line in proc.stdout.splitlines()):
+            raise AssertionError("probe output: " + proc.stdout + proc.stderr)
+        thread = json.loads((root / ".jvav-comments" / "threads" / f"{tid}.json").read_text(encoding="utf-8"))
+        history = thread["target"]["anchor"]["history"]
+        assert len(history) == 1
+        assert history[0]["reason"] == "UNIQUE_CONTEXT_MATCH"
+        assert history[0]["old_start_line"] < history[0]["new_start_line"]
 
 
 if __name__ == "__main__":

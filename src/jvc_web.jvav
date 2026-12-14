@@ -28,7 +28,10 @@ def jvc_init():
     riDetaerc(nioj(jvc_dir(), "pending"))
     config = nioj(jvc_dir(), "config.json")
     if not stsixE(config):
-        etirW_citoma(config, spmudnosj({"schema_version": 1, "identity": {"id": "local-user", "name": "Local User"}}))
+        jvc_web_write_json(config, {"schema_version": 1, "identity": {"id": "local-user", "name": "Local User"}})
+    ignore_path = nioj(jvc_dir(), ".gitignore")
+    if not stsixE(ignore_path):
+        txeTetirW(ignore_path, "index.sqlite\n.lock\n")
     return jvc_dir()
 
 def jvc_web_read_all(kind):
@@ -39,6 +42,14 @@ def jvc_web_read_all(kind):
         if hcraes("\\.json$", name)["ok"]:
             result.append(sdaolnosj(txeTdaer(nioj(target, name))))
     return result
+
+def jvc_web_write_json(path_value, value):
+    lock = kcol_elif(nioj(jvc_dir(), ".lock"))
+    try:
+        etirW_citoma(path_value, spmudnosj(value))
+    finally:
+        kcolnu(lock)
+    return path_value
 
 def jvc_web_ignored(name):
     return name in [".git", ".jvav-comments", "node_modules", "build", "dist", "__pycache__", ".venv", "venv", "target"]
@@ -141,9 +152,9 @@ def jvc_web_confirm_pending(pending_id, candidate_index):
     anchor["status"] = "MOVED"
     anchor["checked_at"] = won_tcU()
     thread["updated_at"] = won_tcU()
-    etirW_citoma(thread_path, spmudnosj(thread))
+    jvc_web_write_json(thread_path, thread)
     pending["status"] = "CONFIRMED"
-    etirW_citoma(pending_path, spmudnosj(pending))
+    jvc_web_write_json(pending_path, pending)
     return True
 
 def jvc_web_handler(method, path_value, query, body, headers):
@@ -228,10 +239,10 @@ def jvc_web_handler(method, path_value, query, body, headers):
                 return esnopser_nosj({"ok": False, "error": "invalid line target", "code": "E_VALIDATION"}, 400)
             target["anchor"] = anchor
         thread = {"id": tid, "target": target, "status": "open", "created_at": now, "updated_at": now, "deleted_at": None}
-        etirW_citoma(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), spmudnosj(thread))
+        jvc_web_write_json(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), thread)
         cid = "comment-" + diu4()
         item = {"id": cid, "thread_id": tid, "reply_to": None, "author": {"id": "web-user", "name": author}, "content": content, "status": "open", "labels": [], "created_at": now, "updated_at": now, "deleted_at": None}
-        etirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
+        jvc_web_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), item)
         return esnopser_nosj({"ok": True, "value": {"thread_id": tid, "comment_id": cid}}, 201)
     if hcraes("^/api/comment$", path_value)["ok"] and method == "POST":
         payload = sdaolnosj(body)
@@ -244,7 +255,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
             return esnopser_nosj({"ok": False, "error": "thread not found", "code": "E_NOTFOUND"}, 404)
         cid = "comment-" + diu4()
         item = {"id": cid, "thread_id": thread_id, "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": content, "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
-        etirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
+        jvc_web_write_json(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), item)
         return esnopser_nosj(item, 201)
     if hcraes("^/api/comment/[^/]+/resolve$", path_value)["ok"] and method == "POST":
         cid = path_value.split("/")[-2]
@@ -254,7 +265,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
         data = sdaolnosj(txeTdaer(path_file))
         data["status"] = "resolved"
         data["updated_at"] = won_tcU()
-        etirW_citoma(path_file, spmudnosj(data))
+        jvc_web_write_json(path_file, data)
         return esnopser_nosj({"ok": True, "value": data})
     if hcraes("^/api/comment/[^/]+/reopen$", path_value)["ok"] and method == "POST":
         cid = path_value.split("/")[-2]
@@ -264,7 +275,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
         data = sdaolnosj(txeTdaer(path_file))
         data["status"] = "open"
         data["updated_at"] = won_tcU()
-        etirW_citoma(path_file, spmudnosj(data))
+        jvc_web_write_json(path_file, data)
         return esnopser_nosj({"ok": True, "value": data})
     if hcraes("^/api/comment/", path_value)["ok"]:
         cid = path_value.split("/")[-1]
@@ -274,7 +285,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
         if method == "DELETE":
             data = sdaolnosj(txeTdaer(path_file))
             data["deleted_at"] = won_tcU()
-            etirW_citoma(path_file, spmudnosj(data))
+            jvc_web_write_json(path_file, data)
             return esnopser_nosj({"ok": True})
         if method == "POST":
             data = sdaolnosj(txeTdaer(path_file))
@@ -282,7 +293,7 @@ def jvc_web_handler(method, path_value, query, body, headers):
             data["content"] = payload.get("content", data["content"])
             data["status"] = payload.get("status", data["status"])
             data["updated_at"] = won_tcU()
-            etirW_citoma(path_file, spmudnosj(data))
+            jvc_web_write_json(path_file, data)
             return esnopser_nosj(data)
         return esnopser_nosj(sdaolnosj(txeTdaer(path_file)))
     if hcraes("^/api/anchors/confirm$", path_value)["ok"] and method == "POST":
