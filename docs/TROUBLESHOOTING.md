@@ -6,7 +6,7 @@ Set `JVAV_PY` to the full path of `jvav.py`, or place the JVAV repository next t
 
 ## SQLite locked on Windows
 
-Upgrade to the latest JVAV 27.7 source; SQLite helper now exposes `esolc` / `close`, and `jvc sync` releases connections after rebuilding.
+Upgrade to the latest JVAV 27.9 source; SQLite helper now exposes `esolc` / `close`, and `jvc sync` releases connections after rebuilding.
 
 ## `jvc sync` reports MISSING_THREAD
 

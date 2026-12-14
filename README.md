@@ -2,7 +2,7 @@
 
 本地优先、仓库级的 JVAV 结构化评论系统喵。
 
-权威数据保存在 `.jvav-comments/` 的 UTF-8 JSON 文件中；SQLite 索引可以重建且不纳入 Git。项目主要使用 JVAV 27.7 标准库实现，Python 仅用于启动和测试胶水喵。
+权威数据保存在 `.jvav-comments/` 的 UTF-8 JSON 文件中；SQLite 索引可以重建且不纳入 Git。项目主要使用 JVAV 27.9 标准库实现，Python 仅用于启动和测试胶水喵。
 
 ## 快速开始
 

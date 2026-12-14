@@ -1,6 +1,6 @@
 # Installation
 
-`jvc` requires a JVAV 27.7 runtime checkout and Git.
+`jvc` requires a JVAV 27.9 runtime checkout and Git.
 
 ## From source
 

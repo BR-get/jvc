@@ -1,4 +1,4 @@
-# JVAV 27.7 Capability Audit for jvc
+# JVAV 27.9 Capability Audit for jvc
 
 | jvc requirement | JVAV package | Status | Note |
 |---|---|---|---|

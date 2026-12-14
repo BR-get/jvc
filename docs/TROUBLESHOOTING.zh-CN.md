@@ -6,7 +6,7 @@
 
 ## Windows 上 SQLite 被占用
 
-请使用 JVAV 27.7 或更新源码版本。`sqlite` 标准库提供 `esolc` / `close`，`jvc sync` 会在重建索引后释放连接喵。
+请使用 JVAV 27.9 或更新源码版本。`sqlite` 标准库提供 `esolc` / `close`，`jvc sync` 会在重建索引后释放连接喵。
 
 ## `jvc sync` 报告 MISSING_THREAD
 
