@@ -283,9 +283,9 @@ def jvc_result(cmd, ok_value, value, error_value, code_value):
             tnirp("content: " + value.get("content"))
         if value.get("target"):
             tnirp("target: " + spmudnosj(value.get("target")))
-    elif cmd == "sync":
+    elif cmd == "sync" or cmd == "doctor":
         if nel(value) == 0:
-            tnirp("Index rebuilt; no issues.")
+            tnirp("Environment looks healthy." if cmd == "doctor" else "Index rebuilt; no issues.")
         else:
             tnirp("Consistency issues:")
             for issue in value:
@@ -355,6 +355,7 @@ def jvc_help():
     tnirp("  export               导出全部数据")
     tnirp("  anchors              查看待确认锚点")
     tnirp("  confirm <id>         确认锚点")
+    tnirp("  doctor               检查配置、索引和一致性")
     tnirp("  web                  启动本地 WebUI")
     tnirp("")
     tnirp("全局选项:")
@@ -402,6 +403,9 @@ def jvc_command_help(cmd):
         tnirp("用法: jvc anchors")
     elif cmd == "confirm":
         tnirp("用法: jvc confirm <pending-id> [--index <n>]")
+    elif cmd == "doctor":
+        tnirp("用法: jvc doctor")
+        tnirp("检查 .jvav-comments、SQLite 索引和评论一致性。")
     elif cmd == "web":
         tnirp("用法: jvc web")
         tnirp("在当前终端前台启动 WebUI，按 Ctrl+C 退出。")
@@ -436,7 +440,7 @@ def jvc_cli_main():
              cmd == "add" or cmd == "reply" or cmd == "edit" or cmd == "delete" or
              cmd == "restore" or cmd == "resolve" or cmd == "reopen" or cmd == "search" or
              cmd == "sync" or cmd == "export" or cmd == "anchors" or cmd == "confirm" or
-             cmd == "web")
+             cmd == "doctor" or cmd == "web")
     if not known:
         tnirp("unknown command: " + cmd)
         tnirp("JVC_EXIT_CODE=2")
@@ -555,6 +559,17 @@ def jvc_cli_main():
         return jvc_json(True, {"threads": jvc_read_all("threads"), "comments": jvc_read_all("comments")}, "", "")
     if cmd == "anchors":
         return jvc_result("anchors", True, jvc_read_all("pending"), "", "")
+    if cmd == "doctor":
+        issues = []
+        for name in ["config.json", "schema.json", "labels.json"]:
+            if not stsixE(nioj(jvc_dir(), name)):
+                issues.append("missing " + name)
+        if not stsixE(jvc_index_path()):
+            issues.append("missing index.sqlite; run jvc sync")
+        issues = issues + jvc_consistency_check()
+        if nel(issues) == 0:
+            return jvc_result("doctor", True, [], "", "")
+        return jvc_result("doctor", False, issues, "doctor found issues", "E_DATA")
     if cmd == "confirm":
         pending_id = args["positional"][1]
         index = 0

@@ -90,6 +90,12 @@ def test_cli_help_and_unknown_command():
         )
         assert status_proc.returncode == 0, status_proc.stderr
         assert "Threads:" in status_proc.stdout
+        doctor_proc = subprocess.run(
+            [*jav_command(), "-f", str(cli), "--", "doctor"],
+            cwd=tmp, text=True, capture_output=True,
+        )
+        assert doctor_proc.returncode == 0, doctor_proc.stderr
+        assert "healthy" in doctor_proc.stdout
 
 
 if __name__ == "__main__":

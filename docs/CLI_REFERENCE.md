@@ -19,6 +19,7 @@ Run `jvc --help` for the command list, `jvc --version` for the CLI version, and 
 | reopen | available | Sets status to open |
 | search | available | Text search skeleton |
 | sync | available | Rebuilds index and runs consistency checks |
+| doctor | available | Checks config, SQLite index, and comment consistency |
 | export | available | Exports all authority data as JSON |
 
 Target options for `add`: `--repo`, `--directory`, `--file`, `--line`, `--range`. Use `--author` for identity override and `--message` for content.

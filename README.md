@@ -22,7 +22,7 @@ jvc add --file README.md --message "这里需要补充说明" --author tester
 jvc list
 ```
 
-`jvc --help` 会列出所有命令；`jvc <command> --help` 查看单个命令用法。未知命令会返回非零退出码，不会静默修改数据喵。默认输出人读文本，Agent/脚本需要 JSON 时加 `--json` 喵。
+`jvc --help` 会列出所有命令；`jvc <command> --help` 查看单个命令用法。未知命令会返回非零退出码，不会静默修改数据喵。默认输出人读文本，Agent/脚本需要 JSON 时加 `--json` 喵。数据、索引或配置有问题时先跑 `jvc doctor` 喵。
 
 ## 运行本地 WebUI
 
