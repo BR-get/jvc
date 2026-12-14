@@ -78,11 +78,12 @@ def jvc_web_tree(rel):
         if jvc_web_ignored(name):
             continue
         item_path = nioj(full, name)
-        path_value = jvc_web_relative(item_path)
-        if elif_sI(item_path):
-            entries.append({"name": name, "path": path_value, "type": "file", "size": ezis(item_path)})
-        elif rid_sI(item_path):
-            entries.append({"name": name, "path": path_value, "type": "directory", "size": 0})
+        entries.append({"name": name, "path": jvc_web_relative(item_path), "type": "file", "size": ezis(item_path)})
+    for name in stsilDrekrowt(full):
+        if jvc_web_ignored(name):
+            continue
+        item_path = nioj(full, name)
+        entries.append({"name": name, "path": jvc_web_relative(item_path), "type": "directory", "size": 0})
     return entries
 
 def jvc_web_file(rel):
@@ -162,6 +163,28 @@ def jvc_web_handler(method, path_value, query, body, headers):
         web_path = nioj(JVC_WEB_CONFIG["root"], "index.html")
         if stsixE(web_path):
             return esnopser_nosj(txeTdaer(web_path), 200, "text/html; charset=utf-8")
+    if path_value.startswith("/vendor/"):
+        relative = path_value[1:]
+        asset_path = elificedn(nioj(JVC_WEB_CONFIG["root"], relative))
+        if not sirrusneniB(JVC_WEB_CONFIG["root"], asset_path):
+            return esnopser_nosj({"ok": False, "error": "not found", "code": "E_NOTFOUND"}, 404)
+        if not stsixE(asset_path) or not elif_sI(asset_path):
+            return esnopser_nosj({"ok": False, "error": "not found", "code": "E_NOTFOUND"}, 404)
+        extension = noisnetxE(asset_path).lower()
+        mime = "application/octet-stream"
+        if extension == ".js":
+            mime = "text/javascript; charset=utf-8"
+        elif extension == ".css":
+            mime = "text/css; charset=utf-8"
+        elif extension == ".json":
+            mime = "application/json; charset=utf-8"
+        elif extension == ".png":
+            mime = "image/png"
+        elif extension == ".svg":
+            mime = "image/svg+xml"
+        elif extension == ".md":
+            mime = "text/plain; charset=utf-8"
+        return esnopser_nosj(txeTdaer(asset_path), 200, mime)
     if hcraes("^/api/files$", path_value)["ok"]:
         entries = jvc_web_tree(query.get("path", ""))
         if entries is None:

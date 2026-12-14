@@ -31,6 +31,8 @@ def test_webui_serves_api_and_page():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp) / "repo"
         root.mkdir()
+        (root / "src" / "deep").mkdir(parents=True)
+        (root / "src" / "deep" / "nested.jvav").write_text('tnirp("nested")\n', encoding="utf-8")
         (root / "sample.jvav").write_text('tnirp("hello")\ntnirp("world")\n', encoding="utf-8")
         (root / "notes.txt").write_text("plain text\n", encoding="utf-8")
         (root / ".git").mkdir()
@@ -62,10 +64,11 @@ def test_webui_serves_api_and_page():
             with urllib.request.urlopen(base, timeout=5) as response:
                 html = response.read().decode("utf-8")
             assert "JVC WebUI" in html
-            assert "新建 Thread" in html
-            assert "创建 Thread 和评论" in html
+            assert "评论当前选区" in html
+            assert "CodeMirror" in html
+            assert "inline-composer" in html
             assert "api/thread" in html
-            assert "api/search" in html
+            assert "file-tree" in html
 
             for path in ["/api/threads", "/api/comments", "/api/pending", "/favicon.ico"]:
                 with urllib.request.urlopen(base + path.lstrip("/"), timeout=5) as response:
@@ -73,12 +76,29 @@ def test_webui_serves_api_and_page():
                     if path.startswith("/api/"):
                         json.loads(response.read().decode("utf-8"))
 
+            for asset in [
+                "vendor/codemirror/lib/codemirror.js",
+                "vendor/codemirror/lib/codemirror.css",
+                "vendor/codemirror/mode/jvav/jvav.js",
+            ]:
+                with urllib.request.urlopen(base + asset, timeout=5) as response:
+                    assert response.status == 200
+                    assert response.read()
+
             with urllib.request.urlopen(base + "api/files", timeout=5) as response:
                 files = json.loads(response.read().decode("utf-8"))
             names = {item["name"] for item in files["value"]}
             assert "sample.jvav" in names
             assert "notes.txt" in names
+            assert "src" in names
             assert ".git" not in names
+
+            with urllib.request.urlopen(base + "api/files?path=src", timeout=5) as response:
+                src_items = json.loads(response.read().decode("utf-8"))["value"]
+            assert any(item["name"] == "deep" and item["type"] == "directory" for item in src_items)
+            with urllib.request.urlopen(base + "api/files?path=src/deep", timeout=5) as response:
+                deep_items = json.loads(response.read().decode("utf-8"))["value"]
+            assert any(item["name"] == "nested.jvav" and item["type"] == "file" for item in deep_items)
 
             with urllib.request.urlopen(base + "api/file?path=sample.jvav", timeout=5) as response:
                 file_data = json.loads(response.read().decode("utf-8"))["value"]
