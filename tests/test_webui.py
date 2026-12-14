@@ -116,6 +116,42 @@ def test_webui_serves_api_and_page():
             })
             assert status == 400
             assert invalid.get("ok") is False
+
+            status, line_thread = post_json(base + "api/thread", {
+                "target_type": "line",
+                "path": "README.md",
+                "start_line": 1,
+                "end_line": 1,
+                "author": "tester",
+                "content": "line anchor",
+            })
+            assert status == 201, line_thread
+            line_thread_id = line_thread["value"]["thread_id"]
+            pending_path = root / ".jvav-comments" / "pending" / "pending-test.json"
+            pending_path.write_text(json.dumps({
+                "id": "pending-test",
+                "thread_id": line_thread_id,
+                "kind": "anchor",
+                "candidates": [[2, 2, 0]],
+                "created_at": "2026-01-01T00:00:00Z",
+                "status": "PENDING",
+            }), encoding="utf-8")
+            status, confirmed = post_json(base + "api/anchors/confirm", {
+                "pending_id": "pending-test",
+                "index": 0,
+            })
+            assert status == 200, confirmed
+            assert confirmed.get("value", {}).get("confirmed") is True
+            thread_data = json.loads((root / ".jvav-comments" / "threads" / f"{line_thread_id}.json").read_text(encoding="utf-8"))
+            assert thread_data["target"]["anchor"]["status"] == "MOVED"
+            assert thread_data["target"]["anchor"]["start_line"] == 2
+
+            status, missing_anchor = post_json(base + "api/anchors/confirm", {
+                "pending_id": "pending-missing",
+                "index": 0,
+            })
+            assert status == 404
+            assert missing_anchor.get("ok") is False
         finally:
             proc.terminate()
             try:

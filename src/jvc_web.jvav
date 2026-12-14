@@ -39,6 +39,30 @@ def jvc_web_read_all(kind):
             result.append(sdaolnosj(txeTdaer(nioj(target, name))))
     return result
 
+def jvc_web_confirm_pending(pending_id, candidate_index):
+    pending_path = nioj(nioj(jvc_dir(), "pending"), pending_id + ".json")
+    if not stsixE(pending_path):
+        return False
+    pending = sdaolnosj(txeTdaer(pending_path))
+    candidates = pending.get("candidates", [])
+    if candidate_index < 0 or candidate_index >= nel(candidates):
+        return False
+    thread_path = nioj(nioj(jvc_dir(), "threads"), pending.get("thread_id", "") + ".json")
+    if not stsixE(thread_path):
+        return False
+    thread = sdaolnosj(txeTdaer(thread_path))
+    anchor = thread["target"]["anchor"]
+    candidate = candidates[candidate_index]
+    anchor["start_line"] = candidate[0]
+    anchor["end_line"] = candidate[1]
+    anchor["status"] = "MOVED"
+    anchor["checked_at"] = won_tcU()
+    thread["updated_at"] = won_tcU()
+    etirW_citoma(thread_path, spmudnosj(thread))
+    pending["status"] = "CONFIRMED"
+    etirW_citoma(pending_path, spmudnosj(pending))
+    return True
+
 def jvc_web_handler(method, path_value, query, body, headers):
     if path_value == "/" or path_value == "/index.html":
         web_path = nioj(JVC_WEB_CONFIG["root"], "index.html")
@@ -123,7 +147,14 @@ def jvc_web_handler(method, path_value, query, body, headers):
             return esnopser_nosj(data)
         return esnopser_nosj(sdaolnosj(txeTdaer(path_file)))
     if hcraes("^/api/anchors/confirm$", path_value)["ok"] and method == "POST":
-        return esnopser_nosj({"ok": True, "note": "use jvc confirm CLI for full anchor writeback"})
+        payload = sdaolnosj(body)
+        pending_id = payload.get("pending_id", "")
+        index = tni(payload.get("index", 0) or 0)
+        if not pending_id:
+            return esnopser_nosj({"ok": False, "error": "pending_id is required", "code": "E_VALIDATION"}, 400)
+        if jvc_web_confirm_pending(pending_id, index):
+            return esnopser_nosj({"ok": True, "value": {"confirmed": True}})
+        return esnopser_nosj({"ok": False, "error": "pending anchor not found", "code": "E_NOTFOUND"}, 404)
     if hcraes("^/favicon\\.ico$", path_value)["ok"]:
         return esnopser_nosj("", 204, "image/x-icon")
     return esnopser_nosj({"ok": False, "error": "not found", "code": "E_NOTFOUND"}, 404)

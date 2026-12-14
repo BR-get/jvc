@@ -107,7 +107,7 @@
       <div class="card">
         <h2>锚点确认</h2>
         <div id="pending"></div>
-        <p class="hint">完整锚点确认仍可使用 <code>jvc confirm &lt;id&gt; --index &lt;n&gt;</code>。</p>
+        <p class="hint">待确认锚点可直接在页面选择候选；也可以使用 <code>jvc confirm &lt;id&gt; --index &lt;n&gt;</code>。</p>
       </div>
     </div>
   </section>
@@ -261,10 +261,24 @@ async function deleteComment(){
 async function loadPending(){
   try {
     const items = await api('/api/pending');
-    document.getElementById('pending').innerHTML = items.map(p =>
-      `<div class="item"><span class="badge">PENDING</span>${esc(p.id)}<br><span class="meta">${esc(p.thread_id)}</span></div>`).join('') || '<p class="meta">没有待确认锚点喵。</p>';
+    document.getElementById('pending').innerHTML = items.map(p => {
+      const candidates = (p.candidates || []).map((c, i) =>
+        `<button class="secondary" onclick="confirmAnchor('${esc(p.id)}',${i})">使用 ${esc(c[0])}-${esc(c[1])}</button>`).join(' ');
+      return `<div class="item"><span class="badge">PENDING</span>${esc(p.id)}<br><span class="meta">${esc(p.thread_id)}</span><div class="row">${candidates}</div></div>`;
+    }).join('') || '<p class="meta">没有待确认锚点喵。</p>';
   } catch (e) {
     document.getElementById('pending').innerHTML = '<p class="error">' + esc(e.message) + '</p>';
+  }
+}
+
+async function confirmAnchor(pendingId, index){
+  try {
+    await api('/api/anchors/confirm', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pending_id:pendingId, index})});
+    setStatus('已确认锚点 ' + pendingId);
+    await loadPending();
+    await loadComments();
+  } catch (e) {
+    setStatus('确认锚点失败: ' + e.message, true);
   }
 }
 
