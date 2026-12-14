@@ -17,6 +17,9 @@ def test_installer_exists_and_is_install_first():
     assert "install.ps1" in text
     lowered = text.lower()
     assert "clone" not in lowered or "without requiring the user to clone" in lowered
+    assert "Get-Command jvav" in text
+    assert "jvc_web_collect" in text
+    assert "IsNullOrWhiteSpace" in text
 
 
 def test_clean_install_into_temp_home():

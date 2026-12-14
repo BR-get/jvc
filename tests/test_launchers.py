@@ -18,6 +18,8 @@ def test_launchers_do_not_open_windows():
     assert "grep -v" in sh
     assert "web-root" in cmd
     assert "web-root" in sh
+    assert ":jvc_web_collect" in cmd
+    assert "JVC_WEB_ARGS" in cmd
 
 
 def test_launcher_defaults_do_not_require_clone_from_user():

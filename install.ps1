@@ -35,11 +35,15 @@ function Get-Source {
         }
         return $LocalSource
     }
-    $zip = Join-Path ([IO.Path]::GetTempPath()) 'jvc-source.zip'
+    $zip = Join-Path ([IO.Path]::GetTempPath()) ('jvc-source-' + [guid]::NewGuid().ToString('N') + '.zip')
     $extract = Join-Path ([IO.Path]::GetTempPath()) ('jvc-source-' + [guid]::NewGuid().ToString('N'))
     Write-Step "Downloading jvc source from $BaseUrl"
-    Invoke-WebRequest -UseBasicParsing -Uri $BaseUrl -OutFile $zip -TimeoutSec 120
-    Expand-Archive -Force -Path $zip -DestinationPath $extract
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri $BaseUrl -OutFile $zip -TimeoutSec 120
+        Expand-Archive -Force -Path $zip -DestinationPath $extract
+    } finally {
+        Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    }
     $root = Get-ChildItem $extract -Directory | Select-Object -First 1
     return $root.FullName
 }
@@ -59,12 +63,7 @@ function Install-Launchers($sourceRoot) {
 setlocal
 set "JVC_SRC=$RuntimeBase"
 if not "%JVC_SRC%"=="" set "JVC_SRC=$RuntimeBase"
-if /i "%~1"=="web" (
-  shift
-  echo Starting JVAV Comments WebUI. Press Ctrl+C to stop.
-  jvav -f "%JVC_SRC%\src\jvc_web.jvav" -- --host 127.0.0.1 --port 0 --web-root "%JVC_SRC%\web" %*
-  exit /b %ERRORLEVEL%
-)
+if /i "%~1"=="web" goto :jvc_web
 set "JVC_OUT=%TEMP%\jvc-%RANDOM%-%RANDOM%.out"
 jvav -f "%JVC_SRC%\src\jvc_cli.jvav" -- %* > "%JVC_OUT%" 2>&1
 set "JVC_CODE=%ERRORLEVEL%"
@@ -72,6 +71,19 @@ findstr /V /B /L /C:"[plugin] Loaded plugin:" /C:"[plugin] Failed to load plugin
 for /f "tokens=1,* delims==" %%A in ('findstr /B /L /C:"JVC_EXIT_CODE=" "%JVC_OUT%"') do set "JVC_CODE=%%B"
 del "%JVC_OUT%" >nul 2>nul
 exit /b %JVC_CODE%
+
+:jvc_web
+shift
+set "JVC_WEB_ARGS="
+:jvc_web_collect
+if "%~1"=="" goto :jvc_web_run
+set "JVC_WEB_ARGS=%JVC_WEB_ARGS% %1"
+shift
+goto :jvc_web_collect
+:jvc_web_run
+echo Starting JVAV Comments WebUI. Press Ctrl+C to stop.
+jvav -f "%JVC_SRC%\src\jvc_web.jvav" -- --host 127.0.0.1 --port 0 --web-root "%JVC_SRC%\web" %JVC_WEB_ARGS%
+exit /b %ERRORLEVEL%
 "@
     [IO.File]::WriteAllText((Join-Path $BinDir 'jvc.cmd'), $cmd, [Text.UTF8Encoding]::new($false))
     $sh = @"
@@ -98,16 +110,35 @@ exit "`$JVC_CODE"
 function Add-PathEntry {
     if ($NoPath) { return }
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $normalized = @($userPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\','/').ToLowerInvariant() })
+    if ([string]::IsNullOrWhiteSpace($userPath)) { $userPath = '' }
+    $entries = @($userPath -split ';' | Where-Object { $_ })
+    $normalized = @($entries | ForEach-Object { $_.TrimEnd('\','/').ToLowerInvariant() })
     if ($normalized -notcontains $BinDir.TrimEnd('\','/').ToLowerInvariant()) {
-        [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $BinDir), 'User')
+        $updated = (@($entries) + $BinDir) -join ';'
+        [Environment]::SetEnvironmentVariable('Path', $updated, 'User')
         Write-Ok "Added to user PATH: $BinDir"
+        $env:Path = "$BinDir;$env:Path"
     }
-    $env:Path = "$BinDir;$env:Path"
 }
 
 Write-Step "Installing JVAV Comments to $RuntimeBase"
+if (-not (Get-Command jvav -ErrorAction SilentlyContinue)) {
+    Write-Warning '未找到 jvav 命令。jvc 启动器需要 JVAV 运行时在 PATH 中。'
+}
 $sourceRoot = Get-Source
-Install-Launchers $sourceRoot
-Add-PathEntry
-Write-Ok "Installed jvc. Open a new terminal and run: jvc init"
+try {
+    Install-Launchers $sourceRoot
+    Add-PathEntry
+} finally {
+    if ($LocalSource -eq '') {
+        $extractRoot = Split-Path -Parent $sourceRoot
+        if ($extractRoot -match 'jvc-source-') {
+            Remove-Item -LiteralPath $extractRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+if ($NoPath) {
+    Write-Ok "Installed jvc. Add $BinDir to PATH, then run: jvc init"
+} else {
+    Write-Ok "Installed jvc. Open a new terminal and run: jvc init"
+}
