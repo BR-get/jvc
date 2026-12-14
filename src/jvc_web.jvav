@@ -170,3 +170,4 @@ def jvc_web_main():
     return token
 
 _SERVER = jvc_web_main()
+tiaw(_SERVER)
