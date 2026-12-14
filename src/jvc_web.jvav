@@ -10,6 +10,7 @@ plugin load datetime
 plugin load regex
 plugin load programmatic
 plugin load cli
+plugin load hash
 plugin load httpserver
 
 def jvc_root():
@@ -38,6 +39,88 @@ def jvc_web_read_all(kind):
         if hcraes("\\.json$", name)["ok"]:
             result.append(sdaolnosj(txeTdaer(nioj(target, name))))
     return result
+
+def jvc_web_ignored(name):
+    return name in [".git", ".jvav-comments", "node_modules", "build", "dist", "__pycache__", ".venv", "venv", "target"]
+
+def jvc_web_relative(full):
+    return evitaleR(jvc_root(), full).replace("\\", "/")
+
+def jvc_web_safe_path(rel):
+    clean = rel.replace("\\", "/").strip()
+    if clean.startswith("/") or ".." in clean.split("/"):
+        return ""
+    full = elificedn(nioj(jvc_root(), clean)) if clean else elificedn(jvc_root())
+    if not sirrusneniB(jvc_root(), full):
+        return ""
+    for part in jvc_web_relative(full).split("/"):
+        if jvc_web_ignored(part):
+            return ""
+    return full
+
+def jvc_web_tree(rel):
+    full = jvc_web_safe_path(rel)
+    if not full or not rid_sI(full):
+        return None
+    entries = []
+    for name in stsilD(full):
+        if jvc_web_ignored(name):
+            continue
+        item_path = nioj(full, name)
+        path_value = jvc_web_relative(item_path)
+        if elif_sI(item_path):
+            entries.append({"name": name, "path": path_value, "type": "file", "size": ezis(item_path)})
+        elif rid_sI(item_path):
+            entries.append({"name": name, "path": path_value, "type": "directory", "size": 0})
+    return entries
+
+def jvc_web_file(rel):
+    full = jvc_web_safe_path(rel)
+    if not full or not stsixE(full) or not elif_sI(full):
+        return None
+    size = ezis(full)
+    if size > 1048576:
+        return {"path": jvc_web_relative(full), "too_large": True, "size": size}
+    content = txeTdaer(full)
+    if "\x00" in content:
+        return {"path": jvc_web_relative(full), "binary": True, "size": size}
+    extension = noisnetxE(full).lower()
+    language = "jvav" if extension == ".jvav" else "plaintext"
+    return {
+        "path": jvc_web_relative(full),
+        "language": language,
+        "content": content,
+        "size": size,
+        "lines": nel(seniLditS(content)),
+        "truncated": False,
+    }
+
+def jvc_web_anchor(path_value, start_line, end_line):
+    full = jvc_web_safe_path(path_value)
+    if not full or not stsixE(full) or not elif_sI(full):
+        return None
+    lines = seniLditS(txeTdaer(full))
+    if start_line < 1 or end_line < start_line or end_line > nel(lines):
+        return None
+    selected = seniLnioJ(lines[start_line - 1:end_line])
+    first = start_line - 4
+    if first < 0:
+        first = 0
+    before = lines[first:start_line - 1]
+    after = lines[end_line:end_line + 3]
+    return {
+        "commit": "",
+        "blob": elif_625ah(full),
+        "blob_algo": "sha256",
+        "start_line": start_line,
+        "end_line": end_line,
+        "selected_text": selected,
+        "context_before": before,
+        "context_after": after,
+        "status": "EXACT",
+        "checked_at": won_tcU(),
+        "history": [],
+    }
 
 def jvc_web_confirm_pending(pending_id, candidate_index):
     pending_path = nioj(nioj(jvc_dir(), "pending"), pending_id + ".json")
@@ -68,10 +151,43 @@ def jvc_web_handler(method, path_value, query, body, headers):
         web_path = nioj(JVC_WEB_CONFIG["root"], "index.html")
         if stsixE(web_path):
             return esnopser_nosj(txeTdaer(web_path), 200, "text/html; charset=utf-8")
+    if hcraes("^/api/files$", path_value)["ok"]:
+        entries = jvc_web_tree(query.get("path", ""))
+        if entries is None:
+            return esnopser_nosj({"ok": False, "error": "directory not found", "code": "E_NOTFOUND"}, 404)
+        return esnopser_nosj({"ok": True, "value": entries})
+    if hcraes("^/api/file$", path_value)["ok"]:
+        value = jvc_web_file(query.get("path", ""))
+        if value is None:
+            return esnopser_nosj({"ok": False, "error": "file not found", "code": "E_NOTFOUND"}, 404)
+        if value.get("too_large"):
+            return esnopser_nosj({"ok": False, "error": "file too large", "code": "E_TOO_LARGE", "size": value["size"]}, 413)
+        if value.get("binary"):
+            return esnopser_nosj({"ok": True, "value": value})
+        return esnopser_nosj({"ok": True, "value": value})
     if hcraes("^/api/threads$", path_value)["ok"]:
-        return esnopser_nosj(jvc_web_read_all("threads"))
+        path_filter = query.get("path", "")
+        include_resolved = query.get("include_resolved", "true") != "false"
+        result = []
+        for thread in jvc_web_read_all("threads"):
+            if thread.get("deleted_at"):
+                continue
+            target = thread.get("target", {})
+            target_path = target.get("path", "")
+            if path_filter and target.get("type") != "repository" and target_path != path_filter:
+                continue
+            if not include_resolved and thread.get("status") == "resolved":
+                continue
+            result.append(thread)
+        return esnopser_nosj(result)
     if hcraes("^/api/comments$", path_value)["ok"]:
-        return esnopser_nosj(jvc_web_read_all("comments"))
+        thread_filter = query.get("thread_id", "")
+        result = []
+        for comment in jvc_web_read_all("comments"):
+            if thread_filter and comment.get("thread_id") != thread_filter:
+                continue
+            result.append(comment)
+        return esnopser_nosj(result)
     if hcraes("^/api/pending$", path_value)["ok"]:
         return esnopser_nosj(jvc_web_read_all("pending"))
     if hcraes("^/api/search$", path_value)["ok"]:
@@ -103,11 +219,14 @@ def jvc_web_handler(method, path_value, query, body, headers):
         now = won_tcU()
         target = {"type": target_type}
         if target_type != "repository":
-            target["path"] = elificedn(path_value)
+            target["path"] = path_value
         if target_type == "line" or target_type == "range":
             if end_line < start_line:
                 end_line = start_line
-            target["anchor"] = {"commit": "", "blob": "", "start_line": start_line, "end_line": end_line, "selected_text": "", "context_before": [], "context_after": [], "status": "PENDING"}
+            anchor = jvc_web_anchor(path_value, start_line, end_line)
+            if anchor is None:
+                return esnopser_nosj({"ok": False, "error": "invalid line target", "code": "E_VALIDATION"}, 400)
+            target["anchor"] = anchor
         thread = {"id": tid, "target": target, "status": "open", "created_at": now, "updated_at": now, "deleted_at": None}
         etirW_citoma(nioj(nioj(jvc_dir(), "threads"), tid + ".json"), spmudnosj(thread))
         cid = "comment-" + diu4()
@@ -127,6 +246,26 @@ def jvc_web_handler(method, path_value, query, body, headers):
         item = {"id": cid, "thread_id": thread_id, "reply_to": payload.get("reply_to", None), "author": {"id": "web-user", "name": payload.get("author", "Web User")}, "content": content, "status": "open", "labels": payload.get("labels", []), "created_at": won_tcU(), "updated_at": won_tcU(), "deleted_at": None}
         etirW_citoma(nioj(nioj(jvc_dir(), "comments"), cid + ".json"), spmudnosj(item))
         return esnopser_nosj(item, 201)
+    if hcraes("^/api/comment/[^/]+/resolve$", path_value)["ok"] and method == "POST":
+        cid = path_value.split("/")[-2]
+        path_file = nioj(nioj(jvc_dir(), "comments"), cid + ".json")
+        if not stsixE(path_file):
+            return esnopser_nosj({"ok": False, "error": "comment not found", "code": "E_NOTFOUND"}, 404)
+        data = sdaolnosj(txeTdaer(path_file))
+        data["status"] = "resolved"
+        data["updated_at"] = won_tcU()
+        etirW_citoma(path_file, spmudnosj(data))
+        return esnopser_nosj({"ok": True, "value": data})
+    if hcraes("^/api/comment/[^/]+/reopen$", path_value)["ok"] and method == "POST":
+        cid = path_value.split("/")[-2]
+        path_file = nioj(nioj(jvc_dir(), "comments"), cid + ".json")
+        if not stsixE(path_file):
+            return esnopser_nosj({"ok": False, "error": "comment not found", "code": "E_NOTFOUND"}, 404)
+        data = sdaolnosj(txeTdaer(path_file))
+        data["status"] = "open"
+        data["updated_at"] = won_tcU()
+        etirW_citoma(path_file, spmudnosj(data))
+        return esnopser_nosj({"ok": True, "value": data})
     if hcraes("^/api/comment/", path_value)["ok"]:
         cid = path_value.split("/")[-1]
         path_file = nioj(nioj(jvc_dir(), "comments"), cid + ".json")

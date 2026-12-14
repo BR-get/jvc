@@ -31,6 +31,10 @@ def test_webui_serves_api_and_page():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp) / "repo"
         root.mkdir()
+        (root / "sample.jvav").write_text('tnirp("hello")\ntnirp("world")\n', encoding="utf-8")
+        (root / "notes.txt").write_text("plain text\n", encoding="utf-8")
+        (root / ".git").mkdir()
+        (root / ".git" / "secret").write_text("hidden\n", encoding="utf-8")
         out_path = Path(tmp) / "web.out"
         err_path = Path(tmp) / "web.err"
         with out_path.open("wb") as out, err_path.open("wb") as err:
@@ -69,6 +73,25 @@ def test_webui_serves_api_and_page():
                     if path.startswith("/api/"):
                         json.loads(response.read().decode("utf-8"))
 
+            with urllib.request.urlopen(base + "api/files", timeout=5) as response:
+                files = json.loads(response.read().decode("utf-8"))
+            names = {item["name"] for item in files["value"]}
+            assert "sample.jvav" in names
+            assert "notes.txt" in names
+            assert ".git" not in names
+
+            with urllib.request.urlopen(base + "api/file?path=sample.jvav", timeout=5) as response:
+                file_data = json.loads(response.read().decode("utf-8"))["value"]
+            assert file_data["language"] == "jvav"
+            assert "hello" in file_data["content"]
+            assert file_data["lines"] == 3
+
+            try:
+                urllib.request.urlopen(base + "api/file?path=../secret", timeout=5)
+                raise AssertionError("path traversal should fail")
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 404
+
             try:
                 urllib.request.urlopen(base + "not-a-page", timeout=5)
                 raise AssertionError("unknown route should return 404")
@@ -102,6 +125,12 @@ def test_webui_serves_api_and_page():
             })
             assert status == 201, second
             assert second.get("id")
+            status, resolved = post_json(base + f"api/comment/{second['id']}/resolve", {})
+            assert status == 200, resolved
+            assert resolved["value"]["status"] == "resolved"
+            status, reopened = post_json(base + f"api/comment/{second['id']}/reopen", {})
+            assert status == 200, reopened
+            assert reopened["value"]["status"] == "open"
 
             status, missing = post_json(base + "api/comment", {
                 "thread_id": "thread-missing",
@@ -119,14 +148,19 @@ def test_webui_serves_api_and_page():
 
             status, line_thread = post_json(base + "api/thread", {
                 "target_type": "line",
-                "path": "README.md",
+                "path": "sample.jvav",
                 "start_line": 1,
-                "end_line": 1,
+                "end_line": 2,
                 "author": "tester",
                 "content": "line anchor",
             })
             assert status == 201, line_thread
             line_thread_id = line_thread["value"]["thread_id"]
+            line_data = json.loads((root / ".jvav-comments" / "threads" / f"{line_thread_id}.json").read_text(encoding="utf-8"))
+            assert line_data["target"]["anchor"]["status"] == "EXACT"
+            assert line_data["target"]["anchor"]["blob_algo"] == "sha256"
+            assert "hello" in line_data["target"]["anchor"]["selected_text"]
+            assert line_data["target"]["anchor"]["history"] == []
             pending_path = root / ".jvav-comments" / "pending" / "pending-test.json"
             pending_path.write_text(json.dumps({
                 "id": "pending-test",

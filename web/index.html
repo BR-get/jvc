@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JVC WebUI</title>
   <style>
-    :root { --bg:#f6f7fb; --panel:#ffffff; --panel2:#f9fafc; --line:#dfe3ee; --text:#172033; --muted:#667085; --accent:#6d5df6; --accent-soft:#eeecff; --cyan:#0e7490; --green:#15803d; --red:#dc2626; }
+    :root { --bg:#f6f7fb; --panel:#ffffff; --panel2:#f9fafc; --line:#dfe3ee; --text:#172033; --muted:#667085; --accent:#6d5df6; --accent-soft:#eeecff; --green:#15803d; --red:#dc2626; --code:#0f172a; --code-text:#e2e8f0; }
     * { box-sizing:border-box; }
     body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); }
     header { padding:22px 32px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:20px; background:#ffffff; flex-wrap:wrap; }
     header strong { font-size:20px; letter-spacing:.5px; }
     header span { color:var(--muted); font-size:13px; }
-    main { max-width:1180px; margin:28px auto; padding:0 24px; }
-    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+    main { max-width:1440px; margin:28px auto; padding:0 24px; }
+    .grid { display:grid; grid-template-columns:minmax(240px, 300px) minmax(0, 1fr); gap:18px; align-items:start; }
     .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 6px 18px rgba(23,32,51,.04); margin-bottom:18px; }
     h2 { margin:0 0 14px; font-size:16px; color:#1f2937; }
     input, textarea, button, select { font:inherit; }
@@ -22,7 +22,6 @@
     button { border:0; border-radius:10px; padding:9px 14px; color:white; background:linear-gradient(135deg,var(--accent),#4f46e5); cursor:pointer; }
     button.secondary { background:#e8eaf3; color:#374151; }
     button.danger { background:var(--red); }
-    button:disabled { opacity:.55; cursor:wait; }
     .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
     .row > input, .row > select { flex:1 1 120px; }
     .list { max-height:420px; overflow:auto; display:grid; gap:10px; }
@@ -33,10 +32,29 @@
     .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--accent-soft); color:#4c3fd6; font-size:11px; margin-right:6px; }
     .ok { color:var(--green); }
     .error { color:var(--red); }
-    pre { white-space:pre-wrap; word-break:break-word; color:#263041; font-size:12px; }
-    code { background:var(--accent-soft); color:#4c3fd6; padding:1px 4px; border-radius:5px; }
     .hint { color:var(--muted); font-size:12px; line-height:1.6; }
-    @media (max-width:800px){ .grid{grid-template-columns:1fr} header{flex-direction:column;align-items:flex-start} }
+    .tree { max-height:360px; overflow:auto; display:grid; gap:6px; }
+    .tree-item { padding:7px 9px; border-radius:8px; cursor:pointer; border:1px solid transparent; font-size:13px; }
+    .tree-item:hover { background:var(--accent-soft); border-color:#d9d4ff; }
+    .tree-item.dir { font-weight:600; }
+    .code-view { max-height:560px; overflow:auto; background:var(--code); color:var(--code-text); border-radius:12px; padding:10px 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size:12px; }
+    .code-line { display:grid; grid-template-columns:52px 26px minmax(0,1fr); align-items:start; min-height:22px; }
+    .code-line:hover { background:rgba(255,255,255,.06); }
+    .line-no { text-align:right; padding-right:10px; color:#64748b; user-select:none; }
+    .line-add { opacity:0; border:0; background:transparent; color:#a5b4fc; cursor:pointer; padding:0; font-size:16px; line-height:22px; }
+    .code-line:hover .line-add { opacity:1; }
+    .line-text { white-space:pre; padding-right:16px; }
+    .tok-comment { color:#64748b; font-style:italic; }
+    .tok-string { color:#86efac; }
+    .tok-constant-numeric { color:#fbbf24; }
+    .tok-constant-language { color:#f472b6; }
+    .tok-keyword-control, .tok-keyword-other { color:#c084fc; }
+    .tok-support-function { color:#67e8f9; }
+    .tok-entity-name-function, .tok-entity-name-class { color:#fde047; }
+    .tok-keyword-operator { color:#fca5a5; }
+    .tok-punctuation { color:#cbd5e1; }
+    .tok-invalid { color:#ef4444; text-decoration:underline wavy; }
+    @media (max-width:900px){ .grid{grid-template-columns:1fr} header{flex-direction:column;align-items:flex-start} }
   </style>
 </head>
 <body>
@@ -46,24 +64,34 @@
   <span id="status">连接中…</span>
 </header>
 <main>
+  <div class="card">
+    <div class="row">
+      <strong id="file-title">未选择文件</strong>
+      <span id="file-meta" class="meta"></span>
+      <button class="secondary" onclick="reloadFile()">刷新文件</button>
+      <button class="secondary" onclick="clearFile()">全部 Thread</button>
+    </div>
+    <div id="code-view" class="code-view"><p class="meta" style="padding:12px;color:#94a3b8;">从左侧选择文件喵。</p></div>
+  </div>
+
   <section class="grid">
     <div>
       <div class="card">
-        <h2>Threads</h2>
-        <p class="hint">点击 Thread 可选择并在下方添加评论。</p>
-        <div id="threads" class="list"></div>
+        <h2>文件</h2>
+        <div class="row">
+          <input id="file_filter" placeholder="过滤当前目录…" oninput="renderTree()">
+          <button class="secondary" onclick="loadTree('')">刷新</button>
+        </div>
+        <div id="file-tree" class="tree"></div>
       </div>
 
       <div class="card">
-        <h2>浏览与搜索</h2>
-        <input id="search" placeholder="搜索评论内容…" oninput="loadComments()">
+        <h2>Threads</h2>
         <div class="row">
-          <select id="thread_filter" onchange="loadComments()">
-            <option value="">全部 Thread</option>
-          </select>
-          <button class="secondary" onclick="loadComments()">刷新 / 搜索</button>
+          <label><input type="checkbox" id="resolved_toggle" onchange="loadThreads()" style="width:auto;margin:0 6px 0 0;">显示已解决</label>
+          <button class="secondary" onclick="loadThreads()">刷新</button>
         </div>
-        <div id="comments" class="list"></div>
+        <div id="threads" class="list"></div>
       </div>
     </div>
 
@@ -98,6 +126,13 @@
       </div>
 
       <div class="card">
+        <h2>浏览与搜索</h2>
+        <input id="search" placeholder="搜索评论内容…" oninput="loadComments()">
+        <select id="thread_filter" onchange="loadComments()"><option value="">全部 Thread</option></select>
+        <div id="comments" class="list"></div>
+      </div>
+
+      <div class="card">
         <h2>编辑 / 删除</h2>
         <input id="edit_id" placeholder="Comment ID">
         <textarea id="edit_content" placeholder="新内容 / 状态"></textarea>
@@ -112,25 +147,25 @@
     </div>
   </section>
 </main>
+
 <script>
+let currentFile = '';
+let currentTreePath = '';
+let treeItems = [];
+let threadsById = {};
+
 async function api(path, options={}) {
-  const r = await fetch(path, options);
+  const response = await fetch(path, options);
   let data = null;
-  try { data = await r.json(); } catch (e) { data = {ok:false, error:'服务器返回了无效 JSON'}; }
-  if (!r.ok || data.ok === false) {
-    throw new Error(data.error || data.message || ('HTTP ' + r.status));
+  try { data = await response.json(); } catch (e) { data = {ok:false, error:'服务器返回了无效 JSON'}; }
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.error || data.message || ('HTTP ' + response.status));
   }
   return data;
 }
 
-function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
-
-function setStatus(text, isError=false){
-  const el = document.getElementById('status');
-  el.textContent = text;
-  el.className = isError ? 'error' : 'ok';
-}
-
+function esc(value){ return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])); }
+function setStatus(text, isError=false){ const el = document.getElementById('status'); el.textContent = text; el.className = isError ? 'error' : 'ok'; }
 function targetLabel(thread){
   const target = thread.target || {};
   if (!target.type || target.type === 'repository') return '仓库';
@@ -138,64 +173,185 @@ function targetLabel(thread){
   return target.type + ' ' + (target.path || '');
 }
 
-async function loadThreads(){
-  const items = await api('/api/threads');
-  const list = document.getElementById('threads');
-  list.innerHTML = items.map(t => `
-    <div class="item selectable" onclick="selectThread('${esc(t.id)}')">
-      <div class="meta"><span class="badge">${esc(t.status)}</span>${esc(t.id)}</div>
-      <div>${esc(targetLabel(t))}</div>
-      <div class="meta">${esc(t.created_at)}</div>
-    </div>`).join('') || '<p class="meta">还没有 Thread，请先在右侧新建。</p>';
-
-  const current = document.getElementById('thread_id').value;
-  const filter = document.getElementById('thread_filter').value;
-  const options = '<option value="">全部 Thread</option>' + items.map(t =>
-    `<option value="${esc(t.id)}">${esc(targetLabel(t))} · ${esc(t.id)}</option>`).join('');
-  document.getElementById('thread_id').innerHTML = '<option value="">选择 Thread</option>' + items.map(t =>
-    `<option value="${esc(t.id)}">${esc(targetLabel(t))} · ${esc(t.id)}</option>`).join('');
-  document.getElementById('thread_filter').innerHTML = options;
-  if (current) document.getElementById('thread_id').value = current;
-  if (filter) document.getElementById('thread_filter').value = filter;
+async function loadTree(path='') {
+  try {
+    currentTreePath = path;
+    const data = await api('/api/files?path=' + encodeURIComponent(path));
+    treeItems = data.value || data;
+    renderTree();
+  } catch (error) {
+    document.getElementById('file-tree').innerHTML = '<p class="error">' + esc(error.message) + '</p>';
+  }
 }
 
-function selectThread(id){
+function parentPath(path) {
+  if (!path) return '';
+  const parts = path.split('/');
+  parts.pop();
+  return parts.join('/');
+}
+
+function renderTree() {
+  const filter = (document.getElementById('file_filter').value || '').toLowerCase();
+  const items = treeItems.filter(item => !filter || item.name.toLowerCase().includes(filter));
+  const parent = currentTreePath ? `<div class="tree-item dir" onclick="loadTree('${esc(parentPath(currentTreePath))}')">.. 返回上级</div>` : '';
+  const body = items.map(item => {
+    if (item.type === 'directory') {
+      return `<div class="tree-item dir" onclick="loadTree('${esc(item.path)}')">📁 ${esc(item.name)}</div>`;
+    }
+    return `<div class="tree-item" onclick="loadFile('${esc(item.path)}')">📄 ${esc(item.name)} <span class="meta">${esc(item.size)} B</span></div>`;
+  }).join('');
+  document.getElementById('file-tree').innerHTML = parent + body || '<p class="meta">目录为空。</p>';
+}
+
+async function loadFile(path) {
+  try {
+    currentFile = path;
+    document.getElementById('target_path').value = path;
+    const data = await api('/api/file?path=' + encodeURIComponent(path));
+    const file = data.value || data;
+    document.getElementById('file-title').textContent = file.path;
+    if (file.binary) {
+      document.getElementById('file-meta').textContent = '二进制文件 · ' + file.size + ' B';
+      document.getElementById('code-view').innerHTML = '<p class="meta" style="padding:12px;color:#94a3b8;">二进制文件不预览喵。</p>';
+    } else {
+      document.getElementById('file-meta').textContent = (file.language || 'plaintext') + ' · ' + file.lines + ' 行 · ' + file.size + ' B';
+      renderCode(file);
+    }
+    await loadThreads();
+  } catch (error) {
+    setStatus('打开文件失败: ' + error.message, true);
+  }
+}
+
+function highlighterReady() {
+  return typeof window.jvavHighlight === 'function';
+}
+
+function renderCode(file) {
+  const lines = String(file.content ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  document.getElementById('code-view').innerHTML = lines.map((line, index) => {
+    const number = index + 1;
+    const html = highlighterReady() ? window.jvavHighlight(line).html : esc(line);
+    return `<div class="code-line" data-line="${number}"><span class="line-no">${number}</span><button class="line-add" title="评论第 ${number} 行" onclick="commentLine(${number})">+</button><span class="line-text">${html}</span></div>`;
+  }).join('');
+}
+
+function reloadFile() { if (currentFile) loadFile(currentFile); }
+function clearFile() {
+  currentFile = '';
+  document.getElementById('file-title').textContent = '未选择文件';
+  document.getElementById('file-meta').textContent = '';
+  document.getElementById('code-view').innerHTML = '<p class="meta" style="padding:12px;color:#94a3b8;">从左侧选择文件喵。</p>';
+  loadThreads();
+}
+
+function commentLine(line) {
+  if (!currentFile) return;
+  document.getElementById('target_type').value = 'line';
+  document.getElementById('target_path').value = currentFile;
+  document.getElementById('start_line').value = line;
+  document.getElementById('end_line').value = line;
+  toggleTargetFields();
+  const message = document.getElementById('thread_message');
+  message.scrollIntoView({behavior:'smooth', block:'center'});
+  message.focus();
+  setStatus('已选择 ' + currentFile + ':' + line);
+}
+
+async function loadThreads() {
+  try {
+    const showResolved = document.getElementById('resolved_toggle').checked;
+    const params = new URLSearchParams();
+    if (currentFile) params.set('path', currentFile);
+    if (!showResolved) params.set('include_resolved', 'false');
+    const query = params.toString();
+    const items = await api('/api/threads' + (query ? '?' + query : ''));
+    threadsById = Object.fromEntries(items.map(item => [item.id, item]));
+    const list = document.getElementById('threads');
+    list.innerHTML = items.map(thread => `
+      <div class="item selectable" onclick="openThread('${esc(thread.id)}')">
+        <div class="meta"><span class="badge">${esc(thread.status)}</span>${esc(thread.id)}</div>
+        <div>${esc(targetLabel(thread))}</div>
+        <div class="meta">${esc(thread.created_at)}</div>
+      </div>`).join('') || '<p class="meta">还没有 Thread。</p>';
+
+    const current = document.getElementById('thread_id').value;
+    const filter = document.getElementById('thread_filter').value;
+    const options = '<option value="">全部 Thread</option>' + items.map(thread =>
+      `<option value="${esc(thread.id)}">${esc(targetLabel(thread))} · ${esc(thread.id)}</option>`).join('');
+    document.getElementById('thread_id').innerHTML = '<option value="">选择 Thread</option>' + items.map(thread =>
+      `<option value="${esc(thread.id)}">${esc(targetLabel(thread))} · ${esc(thread.id)}</option>`).join('');
+    document.getElementById('thread_filter').innerHTML = options;
+    if (current) document.getElementById('thread_id').value = current;
+    if (filter) document.getElementById('thread_filter').value = filter;
+  } catch (error) {
+    setStatus('加载 Thread 失败: ' + error.message, true);
+  }
+}
+
+async function openThread(id) {
+  const thread = threadsById[id];
+  if (!thread) return;
+  const target = thread.target || {};
+  if (target.path && target.path !== currentFile) {
+    await loadFile(target.path);
+  }
   document.getElementById('thread_id').value = id;
   document.getElementById('thread_filter').value = id;
-  loadComments();
+  await loadComments();
+  const line = target.anchor ? target.anchor.start_line : 0;
+  if (line) {
+    const element = document.querySelector(`.code-line[data-line="${line}"]`);
+    if (element) element.scrollIntoView({behavior:'smooth', block:'center'});
+  }
 }
 
-function toggleTargetFields(){
+function toggleTargetFields() {
   const type = document.getElementById('target_type').value;
   document.getElementById('target_path').style.display = type === 'repository' ? 'none' : 'block';
   document.getElementById('line_fields').style.display = (type === 'line' || type === 'range') ? 'flex' : 'none';
   document.getElementById('end_line').style.display = type === 'range' ? 'block' : 'none';
 }
 
-async function loadComments(){
+async function loadComments() {
   try {
     const q = encodeURIComponent(document.getElementById('search').value || '');
     const filter = document.getElementById('thread_filter').value;
     let items = await api('/api/search?q=' + q);
-    if (filter) items = items.filter(c => c.thread_id === filter);
-    document.getElementById('comments').innerHTML = items.map(c => `
+    if (filter) items = items.filter(comment => comment.thread_id === filter);
+    document.getElementById('comments').innerHTML = items.map(comment => `
       <div class="item">
-        <div class="meta"><span class="badge">${esc(c.status)}</span>${esc(c.id)} · ${esc(c.author?.name||'')}</div>
-        <div>${esc(c.content)}</div>
-        <div class="meta">thread: ${esc(c.thread_id)} · ${esc(c.created_at)}</div>
-        <div class="row"><button class="secondary" data-content="${esc(c.content)}" onclick="fillEdit('${esc(c.id)}', this.dataset.content)">填入编辑</button></div>
+        <div class="meta"><span class="badge">${esc(comment.status)}</span>${esc(comment.id)} · ${esc(comment.author?.name || '')}</div>
+        <div>${esc(comment.content)}</div>
+        <div class="meta">thread: ${esc(comment.thread_id)} · ${esc(comment.created_at)}</div>
+        <div class="row">
+          <button class="secondary" data-content="${esc(comment.content)}" onclick="fillEdit('${esc(comment.id)}', this.dataset.content)">填入编辑</button>
+          <button class="secondary" onclick="setCommentStatus('${esc(comment.id)}','resolve')">解决</button>
+          <button class="secondary" onclick="setCommentStatus('${esc(comment.id)}','reopen')">重新打开</button>
+        </div>
       </div>`).join('') || '<p class="meta">暂无评论喵。</p>';
-  } catch (e) {
-    setStatus('加载评论失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('加载评论失败: ' + error.message, true);
   }
 }
 
-function fillEdit(id, content){
+function fillEdit(id, content) {
   document.getElementById('edit_id').value = id;
   document.getElementById('edit_content').value = content;
 }
 
-async function createThread(){
+async function setCommentStatus(id, action) {
+  try {
+    await api('/api/comment/' + encodeURIComponent(id) + '/' + action, {method:'POST'});
+    setStatus(action === 'resolve' ? '已解决 ' + id : '已重新打开 ' + id);
+    await loadComments();
+  } catch (error) {
+    setStatus('更新状态失败: ' + error.message, true);
+  }
+}
+
+async function createThread() {
   const type = document.getElementById('target_type').value;
   const body = {
     target_type: type,
@@ -214,12 +370,12 @@ async function createThread(){
     document.getElementById('thread_id').value = data.value.thread_id;
     document.getElementById('thread_filter').value = data.value.thread_id;
     await loadComments();
-  } catch (e) {
-    setStatus('创建 Thread 失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('创建 Thread 失败: ' + error.message, true);
   }
 }
 
-async function createComment(){
+async function createComment() {
   const thread_id = document.getElementById('thread_id').value;
   const content = document.getElementById('content').value;
   if (!thread_id) { setStatus('请先选择 Thread', true); return; }
@@ -229,73 +385,80 @@ async function createComment(){
     document.getElementById('content').value = '';
     setStatus('已创建 Comment ' + item.id);
     await loadComments();
-  } catch (e) {
-    setStatus('创建 Comment 失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('创建 Comment 失败: ' + error.message, true);
   }
 }
 
-async function editComment(){
+async function editComment() {
   const id = document.getElementById('edit_id').value;
   if (!id) { setStatus('请先选择 Comment', true); return; }
   try {
     await api('/api/comment/' + encodeURIComponent(id), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({content:document.getElementById('edit_content').value})});
     setStatus('已保存 ' + id);
     await loadComments();
-  } catch (e) {
-    setStatus('保存失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('保存失败: ' + error.message, true);
   }
 }
 
-async function deleteComment(){
+async function deleteComment() {
   const id = document.getElementById('edit_id').value;
   if (!id) { setStatus('请先选择 Comment', true); return; }
   try {
     await api('/api/comment/' + encodeURIComponent(id), {method:'DELETE'});
     setStatus('已软删除 ' + id);
     await loadComments();
-  } catch (e) {
-    setStatus('删除失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('删除失败: ' + error.message, true);
   }
 }
 
-async function loadPending(){
+async function loadPending() {
   try {
     const items = await api('/api/pending');
-    document.getElementById('pending').innerHTML = items.map(p => {
-      const candidates = (p.candidates || []).map((c, i) =>
-        `<button class="secondary" onclick="confirmAnchor('${esc(p.id)}',${i})">使用 ${esc(c[0])}-${esc(c[1])}</button>`).join(' ');
-      return `<div class="item"><span class="badge">PENDING</span>${esc(p.id)}<br><span class="meta">${esc(p.thread_id)}</span><div class="row">${candidates}</div></div>`;
+    document.getElementById('pending').innerHTML = items.map(pending => {
+      const candidates = (pending.candidates || []).map((candidate, index) =>
+        `<button class="secondary" onclick="confirmAnchor('${esc(pending.id)}',${index})">使用 ${esc(candidate[0])}-${esc(candidate[1])}</button>`).join(' ');
+      return `<div class="item"><span class="badge">PENDING</span>${esc(pending.id)}<br><span class="meta">${esc(pending.thread_id)}</span><div class="row">${candidates}</div></div>`;
     }).join('') || '<p class="meta">没有待确认锚点喵。</p>';
-  } catch (e) {
-    document.getElementById('pending').innerHTML = '<p class="error">' + esc(e.message) + '</p>';
+  } catch (error) {
+    document.getElementById('pending').innerHTML = '<p class="error">' + esc(error.message) + '</p>';
   }
 }
 
-async function confirmAnchor(pendingId, index){
+async function confirmAnchor(pendingId, index) {
   try {
     await api('/api/anchors/confirm', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pending_id:pendingId, index})});
     setStatus('已确认锚点 ' + pendingId);
     await loadPending();
     await loadComments();
-  } catch (e) {
-    setStatus('确认锚点失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('确认锚点失败: ' + error.message, true);
   }
 }
 
-async function boot(){
+async function boot() {
   try {
     await api('/api/threads');
     setStatus('已连接');
     toggleTargetFields();
+    await loadTree('');
     await loadThreads();
     await loadComments();
     await loadPending();
-  } catch (e) {
-    setStatus('连接失败: ' + e.message, true);
+  } catch (error) {
+    setStatus('连接失败: ' + error.message, true);
   }
 }
 boot();
 setInterval(loadPending, 10000);
+window.addEventListener('jvav-highlight-ready', () => { if (currentFile) reloadFile(); });
+</script>
+<script type="module">
+import { highlight } from './vendor/jvav-highlight/index.js';
+window.jvavHighlight = highlight;
+window.dispatchEvent(new Event('jvav-highlight-ready'));
 </script>
 </body>
 </html>
