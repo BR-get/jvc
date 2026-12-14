@@ -85,6 +85,8 @@
     .thread-comment .meta { color:#7f8ea8; font-size:10px; margin-top:2px; }
     .thread-reply { display:none; margin-top:6px; }
     .thread-reply.open { display:block; }
+    .composer-status { color:#93c5fd; font-size:10px; }
+    .composer-status.error { color:#fca5a5; }
     .pending-list { max-height:120px; overflow:auto; }
     .pending-item { font-size:11px; border-top:1px solid var(--line); padding:5px 0; }
     .error { color:var(--red); }
@@ -131,8 +133,9 @@
     <div class="editor-head">
       <div id="breadcrumb" class="breadcrumb">未打开文件</div>
       <div class="editor-actions">
+        <span class="meta" style="color:#a5b4fc;">只读 · 评论模式</span>
         <span id="file-meta" class="meta"></span>
-        <button class="ghost" onclick="commentSelection()">评论当前选区</button>
+        <button onclick="commentSelection()">评论选中行</button>
         <button class="ghost" onclick="scrollToNextThread()">下一个评论</button>
       </div>
     </div>
@@ -144,7 +147,20 @@
 </div>
 
 <script src="./vendor/codemirror/lib/codemirror.js"></script>
+<script src="./vendor/codemirror/addon/mode/simple.js"></script>
 <script src="./vendor/codemirror/addon/selection/active-line.js"></script>
+<script src="./vendor/codemirror/mode/xml/xml.js"></script>
+<script src="./vendor/codemirror/mode/javascript/javascript.js"></script>
+<script src="./vendor/codemirror/mode/css/css.js"></script>
+<script src="./vendor/codemirror/mode/htmlmixed/htmlmixed.js"></script>
+<script src="./vendor/codemirror/mode/clike/clike.js"></script>
+<script src="./vendor/codemirror/mode/python/python.js"></script>
+<script src="./vendor/codemirror/mode/go/go.js"></script>
+<script src="./vendor/codemirror/mode/rust/rust.js"></script>
+<script src="./vendor/codemirror/mode/markdown/markdown.js"></script>
+<script src="./vendor/codemirror/mode/yaml/yaml.js"></script>
+<script src="./vendor/codemirror/mode/shell/shell.js"></script>
+<script src="./vendor/codemirror/mode/sql/sql.js"></script>
 <script src="./vendor/codemirror/mode/jvav/jvav.js"></script>
 <script>
 const api = async (path, options = {}) => {
@@ -156,6 +172,29 @@ const api = async (path, options = {}) => {
 };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const setStatus = (text, error = false) => { const el = document.getElementById('status'); el.textContent = text; el.className = error ? 'error' : 'ok'; };
+
+const MODE_BY_LANGUAGE = {
+  jvav: 'jvav',
+  javascript: 'javascript',
+  typescript: { name: 'javascript', typescript: true },
+  jsx: { name: 'javascript', jsx: true },
+  tsx: { name: 'javascript', jsx: true, typescript: true },
+  json: { name: 'javascript', json: true },
+  python: 'python',
+  java: 'text/x-java',
+  c: 'text/x-csrc',
+  cpp: 'text/x-c++src',
+  go: 'go',
+  rust: 'rust',
+  html: 'htmlmixed',
+  css: 'css',
+  markdown: 'markdown',
+  yaml: 'yaml',
+  shell: 'shell',
+  sql: 'sql',
+  xml: 'xml',
+  plaintext: null,
+};
 
 const treeState = {
   children: new Map(),
@@ -289,6 +328,7 @@ async function openFile(path) {
 }
 
 async function activateTab(path) {
+  if (composer && !await saveComposer(true)) return;
   if (activeFile && tabs.has(activeFile)) {
     tabs.get(activeFile).scroll = editor ? editor.getScrollInfo().top : 0;
   }
@@ -301,14 +341,15 @@ async function activateTab(path) {
   document.getElementById('breadcrumb').innerHTML = breadcrumb(path);
   document.getElementById('file-meta').textContent = `${tab.file.language || 'plaintext'} · ${tab.file.lines || 0} 行 · ${tab.file.size || 0} B`;
   editor.setValue(tab.file.content || '');
-  editor.setOption('mode', tab.file.language === 'jvav' ? 'jvav' : null);
+  editor.setOption('mode', MODE_BY_LANGUAGE[tab.file.language] ?? null);
   editor.clearGutter('jvc-comments');
   clearWidgets();
   await refreshThreads();
   setTimeout(() => { if (editor) editor.scrollTo(0, tab.scroll || 0); }, 30);
 }
 
-function closeTab(path) {
+async function closeTab(path) {
+  if (composer && !await saveComposer(true)) return;
   tabs.delete(path);
   if (activeFile === path) {
     const next = tabs.keys().next();
@@ -449,61 +490,114 @@ function scrollToNextThread() {
   editor.scrollIntoView({ line: next - 1, ch: 0 }, 120);
 }
 
-function openComposer(startLine, endLine) {
+function composerStatus(text, error = false) {
+  const el = composer?.dom.querySelector('.composer-status');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'composer-status' + (error ? ' error' : '');
+}
+
+function clearComposer() {
+  if (composer?.timer) clearTimeout(composer.timer);
+  if (composerWidget) composerWidget.clear();
+  composerWidget = null;
+  composer = null;
+}
+
+async function openComposer(startLine, endLine) {
   if (!activeFile) { setStatus('先打开一个文件喵。', true); return; }
-  if (composerWidget) { composerWidget.clear(); composerWidget = null; }
+  if (composer) {
+    if (composer.startLine === startLine && composer.endLine === endLine) {
+      composer.dom.querySelector('.composer-content').focus();
+      return;
+    }
+    if (!await saveComposer(true)) return;
+  }
   const dom = document.createElement('div');
   dom.className = 'inline-composer';
   dom.innerHTML = `
-    <div class="row" style="justify-content:space-between;"><strong>评论 ${esc(activeFile)}:${startLine}${endLine !== startLine ? '-' + endLine : ''}</strong><span class="meta">Ctrl+Enter 提交 · Esc 取消</span></div>
+    <div class="row" style="justify-content:space-between;"><strong>评论 ${esc(activeFile)}:${startLine}${endLine !== startLine ? '-' + endLine : ''}</strong><span class="composer-status">自动保存</span></div>
     <input class="composer-author" placeholder="作者" value="${esc(localStorage.getItem('jvc.author') || 'web-user')}">
-    <textarea class="composer-content" placeholder="写评论…"></textarea>
-    <div class="row"><button class="composer-submit">提交评论</button><button class="secondary composer-cancel">取消</button></div>`;
-  composer = { startLine, endLine, dom };
+    <textarea class="composer-content" placeholder="写评论，停止输入 700ms 自动保存…"></textarea>
+    <div class="row"><button class="composer-close">完成</button><span class="meta">Esc 完成 · 自动保存已开启</span></div>`;
+  composer = { startLine, endLine, dom, threadId: '', commentId: '', timer: null, saving: false, pendingSave: false, closeAfterSave: false, savedContent: '' };
   composerWidget = editor.addLineWidget(Math.min(editor.lastLine(), Math.max(0, endLine - 1)), dom, { coverGutter: false, noHScroll: true });
   const textarea = dom.querySelector('.composer-content');
   textarea.focus();
-  dom.querySelector('.composer-cancel').onclick = cancelComposer;
-  dom.querySelector('.composer-submit').onclick = submitComposer;
-  textarea.addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void submitComposer(); }
-    if (event.key === 'Escape') { event.preventDefault(); cancelComposer(); }
+  dom.querySelector('.composer-close').onclick = () => { void saveComposer(true); };
+  textarea.addEventListener('input', () => {
+    composerStatus('等待保存…');
+    if (composer.timer) clearTimeout(composer.timer);
+    composer.timer = setTimeout(() => { void saveComposer(false); }, 700);
   });
-  setStatus(`评论 ${activeFile}:${startLine}${endLine !== startLine ? '-' + endLine : ''}`);
+  textarea.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void saveComposer(true); }
+    if (event.key === 'Escape') { event.preventDefault(); void saveComposer(true); }
+  });
+  setStatus(`评论 ${activeFile}:${startLine}${endLine !== startLine ? '-' + endLine : ''} · 自动保存`);
 }
 
-function cancelComposer() {
-  if (composerWidget) { composerWidget.clear(); composerWidget = null; }
-  composer = null;
-  setStatus('已取消喵。');
-}
-
-async function submitComposer() {
-  if (!composer) return;
+async function saveComposer(close = false) {
+  if (!composer) return true;
+  if (close) composer.closeAfterSave = true;
+  if (composer.timer) { clearTimeout(composer.timer); composer.timer = null; }
   const content = composer.dom.querySelector('.composer-content').value.trim();
   const author = composer.dom.querySelector('.composer-author').value.trim() || 'web-user';
-  if (!content) { setStatus('评论内容不能为空喵。', true); return; }
-  localStorage.setItem('jvc.author', author);
-  try {
-    await api('/api/thread', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target_type: composer.startLine === composer.endLine ? 'line' : 'range', path: activeFile, start_line: composer.startLine, end_line: composer.endLine, author, content }),
-    });
-    if (composerWidget) { composerWidget.clear(); composerWidget = null; }
-    composer = null;
-    setStatus('评论已创建喵。');
-    await refreshThreads();
-  } catch (error) {
-    setStatus('创建评论失败: ' + error.message, true);
+  if (!content) {
+    if (composer.closeAfterSave) { clearComposer(); setStatus('空评论未保存喵。'); await refreshThreads(); }
+    else composerStatus('等待输入');
+    return true;
   }
+  if (composer.saving) { composer.pendingSave = true; return false; }
+  if (content === composer.savedContent && composer.threadId) {
+    if (composer.closeAfterSave) { clearComposer(); await refreshThreads(); }
+    return true;
+  }
+  localStorage.setItem('jvc.author', author);
+  composer.saving = true;
+  let success = true;
+  composerStatus('保存中…');
+  try {
+    if (!composer.threadId) {
+      const data = await api('/api/thread', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target_type: composer.startLine === composer.endLine ? 'line' : 'range', path: activeFile, start_line: composer.startLine, end_line: composer.endLine, author, content }),
+      });
+      composer.threadId = data.value.thread_id;
+      composer.commentId = data.value.comment_id;
+    } else {
+      await api('/api/comment/' + encodeURIComponent(composer.commentId), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+    }
+    composer.savedContent = content;
+    composerStatus('已自动保存');
+  } catch (error) {
+    success = false;
+    composer.closeAfterSave = false;
+    composerStatus('保存失败: ' + error.message, true);
+  } finally {
+    composer.saving = false;
+    if (composer?.pendingSave) {
+      composer.pendingSave = false;
+      void saveComposer(composer.closeAfterSave);
+    } else if (composer?.closeAfterSave && success) {
+      clearComposer();
+      setStatus('评论已保存喵。');
+      await refreshThreads();
+    }
+  }
+  return success;
 }
 
 function commentSelection() {
   if (!activeFile) { setStatus('先打开一个文件喵。', true); return; }
   const from = editor.getCursor('from').line + 1;
   const to = editor.getCursor('to').line + 1;
-  openComposer(Math.min(from, to), Math.max(from, to));
+  void openComposer(Math.min(from, to), Math.max(from, to));
 }
 
 async function loadPending() {
@@ -520,7 +614,7 @@ function updateStatusbar() {
   if (!activeFile) { document.getElementById('statusbar').textContent = 'JVAV · 只读审阅模式'; return; }
   const cursor = editor.getCursor();
   const count = fileThreads.reduce((n, pair) => n + pair.comments.length, 0);
-  document.getElementById('statusbar').textContent = `Ln ${cursor.line + 1}, Col ${cursor.ch + 1} · ${tabs.get(activeFile)?.file?.language || 'plaintext'} · ${count} comments · READ ONLY`;
+  document.getElementById('statusbar').textContent = `Ln ${cursor.line + 1}, Col ${cursor.ch + 1} · ${tabs.get(activeFile)?.file?.language || 'plaintext'} · ${count} comments · COMMENT MODE · READ ONLY`;
 }
 
 async function boot() {
@@ -537,7 +631,15 @@ async function boot() {
   });
   window.jvcEditor = editor;
   editor.on('cursorActivity', updateStatusbar);
-  editor.on('gutterClick', (cm, line, gutter) => { if (gutter === 'jvc-comments') openComposer(line + 1, line + 1); });
+  editor.on('gutterClick', (cm, line, gutter) => { if (gutter === 'jvc-comments') void openComposer(line + 1, line + 1); });
+  document.getElementById('editor').addEventListener('click', (event) => {
+    if (event.button !== 0) return;
+    if (event.target.closest?.('.inline-thread, .inline-composer, .CodeMirror-gutter')) return;
+    if (editor.getSelection()) return;
+    const pos = editor.coordsChar({ left: event.clientX, top: event.clientY });
+    if (pos.line < 0) return;
+    void openComposer(pos.line + 1, pos.line + 1);
+  });
   editor.on('keydown', (cm, event) => {
     if ((event.ctrlKey || event.metaKey) && event.altKey && event.key.toLowerCase() === 'm') {
       event.preventDefault();

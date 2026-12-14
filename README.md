@@ -30,7 +30,7 @@ jvc list
 jvc web
 ```
 
-WebUI 在当前终端前台运行并打印本机地址，按 `Ctrl+C` 退出，不会额外弹窗。页面现在是 CodeMirror 只读编辑器：左侧递归文件树可以原地展开多层目录，文件以标签页打开，支持行号、语法高亮、选区、面包屑和状态栏。选中行后按 `Ctrl+Alt+M`，评论框直接出现在选区下方；提交后 Thread 卡片也在行下方，可直接回复、resolve/reopen，不需要去右侧填工单喵。右侧 Thread 列表只做导航，点击会跳到对应文件和行喵。
+WebUI 在当前终端前台运行并打印本机地址，按 `Ctrl+C` 退出，不会额外弹窗。页面现在是 CodeMirror 只读编辑器：左侧递归文件树可以原地展开多层目录，文件以标签页打开，支持行号、语法高亮、选区、面包屑和状态栏。支持 JVAV、JS/TS、Python、Java、C/C++、Go、Rust、JSON、HTML/CSS、Markdown、YAML、Shell、SQL 和 XML 高亮。点击任意代码行，评论输入框会直接出现在该行下方；停止输入 700ms 自动保存，不需要点提交。提交后 Thread 卡片也在行下方，可直接回复、resolve/reopen。右侧 Thread 列表只做导航，点击会跳到对应文件和行喵。
 
 ## 中文文档
 

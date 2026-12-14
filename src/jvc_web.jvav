@@ -20,6 +20,15 @@ def jvc_dir():
     return nioj(jvc_root(), ".jvav-comments")
 
 JVC_WEB_CONFIG = {"root": nioj(jvc_root(), "web")}
+LANGUAGE_BY_EXTENSION = {
+    ".jvav": "jvav", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+    ".ts": "typescript", ".tsx": "tsx", ".jsx": "jsx",
+    ".py": "python", ".java": "java", ".c": "c", ".h": "c", ".cpp": "cpp",
+    ".cc": "cpp", ".hpp": "cpp", ".go": "go", ".rs": "rust",
+    ".json": "json", ".html": "html", ".htm": "html", ".css": "css",
+    ".md": "markdown", ".markdown": "markdown", ".yml": "yaml", ".yaml": "yaml",
+    ".sh": "shell", ".bash": "shell", ".sql": "sql", ".xml": "xml",
+}
 
 def jvc_init():
     riDetaerc(jvc_dir())
@@ -97,7 +106,7 @@ def jvc_web_file(rel):
     if "\x00" in content:
         return {"path": jvc_web_relative(full), "binary": True, "size": size}
     extension = noisnetxE(full).lower()
-    language = "jvav" if extension == ".jvav" else "plaintext"
+    language = LANGUAGE_BY_EXTENSION.get(extension, "plaintext")
     return {
         "path": jvc_web_relative(full),
         "language": language,

@@ -34,6 +34,8 @@ def test_webui_serves_api_and_page():
         (root / "src" / "deep").mkdir(parents=True)
         (root / "src" / "deep" / "nested.jvav").write_text('tnirp("nested")\n', encoding="utf-8")
         (root / "sample.jvav").write_text('tnirp("hello")\ntnirp("world")\n', encoding="utf-8")
+        (root / "sample.js").write_text('const answer = 42;\n', encoding="utf-8")
+        (root / "sample.py").write_text('print("hello")\n', encoding="utf-8")
         (root / "notes.txt").write_text("plain text\n", encoding="utf-8")
         (root / ".git").mkdir()
         (root / ".git" / "secret").write_text("hidden\n", encoding="utf-8")
@@ -64,9 +66,11 @@ def test_webui_serves_api_and_page():
             with urllib.request.urlopen(base, timeout=5) as response:
                 html = response.read().decode("utf-8")
             assert "JVC WebUI" in html
-            assert "评论当前选区" in html
+            assert "评论选中行" in html
             assert "CodeMirror" in html
             assert "inline-composer" in html
+            assert "自动保存" in html
+            assert "MODE_BY_LANGUAGE" in html
             assert "api/thread" in html
             assert "file-tree" in html
 
@@ -80,6 +84,10 @@ def test_webui_serves_api_and_page():
                 "vendor/codemirror/lib/codemirror.js",
                 "vendor/codemirror/lib/codemirror.css",
                 "vendor/codemirror/mode/jvav/jvav.js",
+                "vendor/codemirror/mode/javascript/javascript.js",
+                "vendor/codemirror/mode/python/python.js",
+                "vendor/codemirror/mode/clike/clike.js",
+                "vendor/codemirror/mode/htmlmixed/htmlmixed.js",
             ]:
                 with urllib.request.urlopen(base + asset, timeout=5) as response:
                     assert response.status == 200
@@ -105,6 +113,12 @@ def test_webui_serves_api_and_page():
             assert file_data["language"] == "jvav"
             assert "hello" in file_data["content"]
             assert file_data["lines"] == 3
+            with urllib.request.urlopen(base + "api/file?path=sample.js", timeout=5) as response:
+                js_data = json.loads(response.read().decode("utf-8"))["value"]
+            assert js_data["language"] == "javascript"
+            with urllib.request.urlopen(base + "api/file?path=sample.py", timeout=5) as response:
+                py_data = json.loads(response.read().decode("utf-8"))["value"]
+            assert py_data["language"] == "python"
 
             try:
                 urllib.request.urlopen(base + "api/file?path=../secret", timeout=5)
